@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.10.2] — 2026-11-29
+
+- chore(test): 测试断言换 stdlib——摘除对 cloudwego/hertz 的 test-only 依赖（#349）——RPC 仓为测试断言助手背 HTTP 框架模块图；7 处 assert.Nil/DeepEqual/NotNil 改 t.Fatal/t.Fatalf，go.mod 零 cloudwego。
+
+关联问题单：kitex#349。
+
 ## [v0.10.1] — 2026-11-23
 
 - build: 依赖地板对齐（矩阵地板波次）——新地板：github.com/oekit/pkg v0.59.0 。零行为变化；已发布产物的 go.mod 地板此前滞后于矩阵登记版本，本版把新地板焊进已发布产物。
