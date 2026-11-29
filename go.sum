@@ -342,12 +342,12 @@ github.com/niemeyer/pretty v0.0.0-20200227124842-a10e7caefd8e/go.mod h1:zD1mROLA
 github.com/nishanths/predeclared v0.0.0-20200524104333-86fad755b4d3/go.mod h1:nt3d53pc1VYcphSCIaYAJtnPYnr3Zyn8fMq2wvPGPso=
 github.com/oekit/bootstrap v0.7.15 h1:HYNdT+Ois9RuDXY0YFVdJbZXdA4V0yWAmiCb3nPC8yE=
 github.com/oekit/bootstrap v0.7.15/go.mod h1:zSnhOmLltk9iHGrS/SdvPRlvAj3gW+r9z+loDUMC90s=
-github.com/oekit/concurrency v0.40.0 h1:gFwginpsVXdY4R/hzwicyBa2u1WHmCN1h5Bw6ztlpBw=
-github.com/oekit/concurrency v0.40.0/go.mod h1:nnPMxDuUq8H9ZrqhsRpGY2n1FMAL0Jio2MZRPKlPeJo=
+github.com/oekit/concurrency v0.41.0 h1:UaPSTiYZPgl7piOLCH9XAGUpkCwXCrXOGW2EpShdzwg=
+github.com/oekit/concurrency v0.41.0/go.mod h1:sWISMlH/LWDiheGaS6Aee+Gh0Gas3FJpxE/rtxac3sU=
 github.com/oekit/core v0.18.0 h1:NMRR5wwmDJvlQJSDTx9ppUt+EUhdVavDTue4/UiQLpE=
 github.com/oekit/core v0.18.0/go.mod h1:1GqGty9VMvHqtrxgxmXiCcVRN4jy9QVLbr/ifVWHeaA=
-github.com/oekit/logx v0.12.1 h1:7vYBKiImDcCDqEXwl8BrQSp29MvFSBUOWFTPm33fw8s=
-github.com/oekit/logx v0.12.1/go.mod h1:aIxiaegg9jzyvXhGXNcjq7ljAdVC2ERUCHqGN+thui0=
+github.com/oekit/logx v0.13.0 h1:SSX7DCTvy1DZxRwYXfcKSuPFE5mGfOSWc5nCQNRy1mc=
+github.com/oekit/logx v0.13.0/go.mod h1:aIxiaegg9jzyvXhGXNcjq7ljAdVC2ERUCHqGN+thui0=
 github.com/oekit/metrics v0.4.3 h1:DVrZ4tf6FP0bGu1ujIZq0jolI4pGTtHsTfC7WvEOesk=
 github.com/oekit/metrics v0.4.3/go.mod h1:IDug39TGwk/ZcjU47id2Ng4ny5BR6LVKbDvb6Lx5FQI=
 github.com/oekit/nns v0.10.2 h1:wCkoIhD7X5r0CAF61XxmEGozcJK6OzCao6Jv6tZOmYA=
