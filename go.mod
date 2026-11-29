@@ -11,13 +11,13 @@ require (
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6
 	github.com/oekit/bootstrap v0.7.15
 	github.com/oekit/concurrency v0.41.0
-	github.com/oekit/core v0.18.0
+	github.com/oekit/core v0.19.0
 	github.com/oekit/logx v0.13.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/nns v0.10.2
 	github.com/oekit/registry v0.8.4
 	github.com/oekit/registry/nacos v0.2.0
-	github.com/oekit/tracing v0.4.9
+	github.com/oekit/tracing v0.5.0
 	github.com/prometheus/client_golang v1.25.0
 )
 
