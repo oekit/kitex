@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.10.3] — 2026-11-30
+
+- - refactor: 治理订阅退避 backoffLocked 接 retry.SaturatedBackoff——手抄 d*=2 补 #283 溢出饱和护栏（kitex#364，etcdx#204 同款收敛漏网收编）；defaulting 保留本侧，语义边界测试钉住（kitex#366 载体）。
+
 ## [v0.10.2] — 2026-11-29
 
 - chore(test): 测试断言换 stdlib——摘除对 cloudwego/hertz 的 test-only 依赖（#349）——RPC 仓为测试断言助手背 HTTP 框架模块图；7 处 assert.Nil/DeepEqual/NotNil 改 t.Fatal/t.Fatalf，go.mod 零 cloudwego。
