@@ -254,6 +254,10 @@ func TestSubscribe_MultipleSubscribers(t *testing.T) {
 
 // TestGovernanceConfig_Close 验证 Close 取消全部 Nacos 监听并清空订阅状态，
 // 且 Close 后可重新 subscribe（重新注册监听）。
+//
+// 订阅传输收编 registry/nacos 后，SDK 反注册经桥收尾 goroutine 异步完成
+// （ctx 取消 → Unsubscribe → 底层 CancelListenConfig），Close 返回时计数
+// 可能未到齐——按 deadline 轮询。
 func TestGovernanceConfig_Close(t *testing.T) {
 	var mu sync.Mutex
 	var cancelled []string
@@ -282,15 +286,24 @@ func TestGovernanceConfig_Close(t *testing.T) {
 		t.Fatalf("expected 2 callbacks/listening before Close, got %d/%d", nCallbacks, nListening)
 	}
 
-	if err := g.Close(); err != nil {
+	if err := g.Close(context.Background()); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
 
-	mu.Lock()
-	if len(cancelled) != 2 {
-		t.Errorf("expected 2 CancelListenConfig calls, got %v", cancelled)
+	// 异步反注册：轮询等两个 dataID 的 CancelListenConfig 落地
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		mu.Lock()
+		n := len(cancelled)
+		mu.Unlock()
+		if n == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("expected 2 async CancelListenConfig calls after Close, got %d", n)
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
-	mu.Unlock()
 
 	g.mu.RLock()
 	nCallbacks, nListening = len(g.callbacks), len(g.listening)
@@ -299,7 +312,8 @@ func TestGovernanceConfig_Close(t *testing.T) {
 		t.Errorf("expected state cleared after Close, got %d callbacks / %d listening", nCallbacks, nListening)
 	}
 
-	// Close 后重新 subscribe 必须可用（重新注册监听器）
+	// Close 后重新 subscribe 必须可用（重新注册监听器；桥 per-key 在途位
+	// 保证与在途反注册串行，不会双订阅）
 	if err := g.subscribe("a.retry", func(string) {}); err != nil {
 		t.Errorf("re-subscribe after Close: %v", err)
 	}
@@ -318,7 +332,7 @@ func TestGovernanceConfig_Close_NoListener(t *testing.T) {
 		},
 	}
 	g, _ := NewGovernanceConfig(stub)
-	if err := g.Close(); err != nil {
+	if err := g.Close(context.Background()); err != nil {
 		t.Errorf("Close with no listener: %v", err)
 	}
 	mu.Lock()
@@ -328,8 +342,12 @@ func TestGovernanceConfig_Close_NoListener(t *testing.T) {
 	}
 }
 
-// TestGovernanceConfig_Close_CancelError 验证 CancelListenConfig 失败时返回错误。
-func TestGovernanceConfig_Close_CancelError(t *testing.T) {
+// TestGovernanceConfig_Close_CancelErrorIsAsync 验证传输收编后的 Cancel 错误
+// 面：SDK CancelListenConfig 失败经 registry/nacos 桥收尾 goroutine 异步完成
+// 并在其日志面上报（Breaking：v0.10.x 的 Close() 同步返回该错误；收编后
+// Close(ctx) 取消订阅 ctx 即返回，拿不到异步反注册的结果），但订阅状态仍被
+// 清空、Close 幂等、ctx 已取消时快速失败。
+func TestGovernanceConfig_Close_CancelErrorIsAsync(t *testing.T) {
 	stub := &stubConfigClient{
 		cancelListenFunc: func(_ vo.ConfigParam) error { return errors.New("cancel failed") },
 	}
@@ -337,8 +355,24 @@ func TestGovernanceConfig_Close_CancelError(t *testing.T) {
 	g.mu.Lock()
 	g.listening["x.retry"] = true
 	g.mu.Unlock()
-	if err := g.Close(); err == nil {
-		t.Error("expected error when CancelListenConfig fails, got nil")
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := g.Close(ctx); err == nil {
+		t.Error("expected error when close ctx is already cancelled, got nil")
+	}
+
+	if err := g.Close(context.Background()); err != nil {
+		t.Errorf("Close must not surface async SDK cancel errors, got %v", err)
+	}
+	if err := g.Close(context.Background()); err != nil {
+		t.Errorf("second Close (idempotent): %v", err)
+	}
+	g.mu.RLock()
+	nListening := len(g.listening)
+	g.mu.RUnlock()
+	if nListening != 0 {
+		t.Errorf("expected listening cleared after Close, got %d", nListening)
 	}
 }
 
@@ -532,7 +566,7 @@ func TestSubscribe_ListenConfigErrorThenRetry(t *testing.T) {
 	// 退避拉到 1h，隔离本用例对「手工二次 subscribe」的计数断言；
 	// t.Cleanup 的 Close 会终止后台 goroutine。
 	g, _ := NewGovernanceConfig(stub, WithGovernanceRetryBackoff(time.Hour, time.Hour))
-	t.Cleanup(func() { _ = g.Close() })
+	t.Cleanup(func() { _ = g.Close(context.Background()) })
 
 	// 第一次：ListenConfig 失败
 	if err := g.subscribe("data-id", func(_ string) {}); err == nil {
@@ -599,7 +633,7 @@ func TestSubscriptionStates_ListenFailureThenRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewGovernanceConfig: %v", err)
 	}
-	t.Cleanup(func() { _ = g.Close() })
+	t.Cleanup(func() { _ = g.Close(context.Background()) })
 
 	var updates atomic.Int32
 	if err := g.subscribe("svc.retry", func(string) { updates.Add(1) }); err == nil {
@@ -659,7 +693,7 @@ func TestSubscriptionStates_GetConfigFailureThenRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewGovernanceConfig: %v", err)
 	}
-	t.Cleanup(func() { _ = g.Close() })
+	t.Cleanup(func() { _ = g.Close(context.Background()) })
 
 	var updates atomic.Int32
 	if err := g.subscribe("svc.limit", func(string) { updates.Add(1) }); err != nil {
@@ -702,7 +736,7 @@ func TestSubscriptionStates_CloseStopsRetry(t *testing.T) {
 	if err := g.subscribe("svc.down", func(string) {}); err == nil {
 		t.Fatal("expected subscribe failure")
 	}
-	if err := g.Close(); err != nil {
+	if err := g.Close(context.Background()); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
 	// 给在途重试一个收尾窗口，之后计数必须稳定。
@@ -730,7 +764,7 @@ func TestNewGovernanceConfig_TemplateSubscriptionFailureRecorded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewGovernanceConfig: %v", err)
 	}
-	t.Cleanup(func() { _ = g.Close() })
+	t.Cleanup(func() { _ = g.Close(context.Background()) })
 
 	st, ok := g.SubscriptionState("svc.governance")
 	if !ok {

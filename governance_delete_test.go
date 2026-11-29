@@ -6,6 +6,7 @@ package kitex
 // 三类 fullSyncApplier、limiterController、governance 模板。
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -17,8 +18,11 @@ import (
 )
 
 // TestGovernanceDelete_OnChangeNormalizesEmptyContent 钉住 choke point：
-// subscribe 注册的 OnChange 把空串（含纯空白）归一成 "{}" 空表再交给
+// 变更通知触发的回读内容为空串（含纯空白——Nacos 删除配置时服务端以
+// errorCode 300 应答、SDK 归一为空内容）时，入口归一成 "{}" 空表再交给
 // handler——这是四类治理配置共享的单一入口，坏 JSON 判定不再吞掉删除事件。
+// 订阅传输收编 registry/nacos 后通知不带内容，治理侧经 ConfigSource.Read
+// 回读（stub 的 GetConfig 恒返回空串即模拟「配置已被删除」的读取形态）。
 func TestGovernanceDelete_OnChangeNormalizesEmptyContent(t *testing.T) {
 	var onChange func(string, string, string, string)
 	stub := &stubConfigClient{
@@ -30,7 +34,7 @@ func TestGovernanceDelete_OnChangeNormalizesEmptyContent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewGovernanceConfig: %v", err)
 	}
-	defer func() { _ = g.Close() }()
+	defer func() { _ = g.Close(context.Background()) }()
 
 	var got []string
 	if err := g.subscribe("c.s.retry", func(data string) {
