@@ -151,8 +151,6 @@ github.com/cloudwego/frugal v0.3.1 h1:dx+jacEWSChinpzpaaJnsdT9ANlMsw6+sNkajeOzh1
 github.com/cloudwego/frugal v0.3.1/go.mod h1:pMk46fFyAwUbW7q7lfdK7c6HsD6bWtu6/3Vhz63CgsY=
 github.com/cloudwego/gopkg v0.2.1 h1:2jCCh7uPOeqN6AdGfgjSkkQfOppRyTG8KYm3mEWTxCU=
 github.com/cloudwego/gopkg v0.2.1/go.mod h1:yK8wKouWJR6rbJ12Qb9VLTwbzcrg7c2rMAXHCfZT6h4=
-github.com/cloudwego/hertz v0.10.6 h1:VXUO0RdycrYOv8x2JgbQCJh2ovTrkRM6tS4isHN9dwI=
-github.com/cloudwego/hertz v0.10.6/go.mod h1:9Kkpj+fpkWLaKEnoil1Mnp/oxWp9iYx/mUk+fViqQ3E=
 github.com/cloudwego/kitex v0.0.1/go.mod h1:NTTu8szFfMKY9pxa7JmI/4FZpD15p5YUHLTYMqsXj9o=
 github.com/cloudwego/kitex v0.3.2/go.mod h1:/XD07VpUD9VQWmmoepASgZ6iw//vgWikVA9MpzLC5i0=
 github.com/cloudwego/kitex v0.4.4/go.mod h1:3FcH5h9Qw+dhRljSzuGSpWuThttA8DvK0BsL7HUYydo=
@@ -340,8 +338,8 @@ github.com/nacos-group/nacos-sdk-go/v2 v2.3.6 h1:yJFBWOKbNntdO+a703QShiqAefOFSY6
 github.com/nacos-group/nacos-sdk-go/v2 v2.3.6/go.mod h1:ygUBdt7eGeYBt6Lz2HO3wx7crKXk25Mp80568emGMWU=
 github.com/niemeyer/pretty v0.0.0-20200227124842-a10e7caefd8e/go.mod h1:zD1mROLANZcx1PVRCS0qkT7pwLkGfwJo4zjcN/Tysno=
 github.com/nishanths/predeclared v0.0.0-20200524104333-86fad755b4d3/go.mod h1:nt3d53pc1VYcphSCIaYAJtnPYnr3Zyn8fMq2wvPGPso=
-github.com/oekit/bootstrap v0.7.15 h1:HYNdT+Ois9RuDXY0YFVdJbZXdA4V0yWAmiCb3nPC8yE=
-github.com/oekit/bootstrap v0.7.15/go.mod h1:zSnhOmLltk9iHGrS/SdvPRlvAj3gW+r9z+loDUMC90s=
+github.com/oekit/bootstrap v0.7.16 h1:erpoPgXyQHdkJu+oyUhC1eUdJCyERvJsONLEe2OeIhY=
+github.com/oekit/bootstrap v0.7.16/go.mod h1:6AaMYoDP9bZint1W2H4vZOfBCO373H4Ob7SZwTLJt9w=
 github.com/oekit/concurrency v0.41.0 h1:UaPSTiYZPgl7piOLCH9XAGUpkCwXCrXOGW2EpShdzwg=
 github.com/oekit/concurrency v0.41.0/go.mod h1:sWISMlH/LWDiheGaS6Aee+Gh0Gas3FJpxE/rtxac3sU=
 github.com/oekit/core v0.19.0 h1:BCATGYKIy+3+UqvmV2DmGrb5YMEihu9Rnm5qtrBYzxQ=
