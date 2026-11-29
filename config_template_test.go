@@ -1,6 +1,8 @@
 package kitex
 
 import (
+	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,19 +24,39 @@ func newSvcRI(svc, method string) rpcinfo.RPCInfo {
 
 // newTemplateGov 构造启用统一模板的 GovernanceConfig，返回实例与 onChange
 // 注入点（测试用 stub 监听器捕获）。
+//
+// 订阅传输已收编 registry/nacos（configbridge 多播桥 + ConfigSource）：桥向
+// SDK 注册的 OnChange 是 relay（通知不带内容），治理侧经 ConfigSource.Read
+// 回读当前配置。stub 因此模拟 SDK 缓存语义——push 先写入缓存（GetConfig
+// 读到这里），再触发 relay 通知。
 func newTemplateGov(t *testing.T) (*GovernanceConfig, func(string, string, string, string)) {
 	t.Helper()
-	var onChange func(string, string, string, string)
+	var (
+		mu      sync.Mutex
+		content string
+		relay   func(string, string, string, string)
+	)
 	stub := &stubConfigClient{
-		getConfigFunc:    func(vo.ConfigParam) (string, error) { return "", nil },
-		listenConfigFunc: func(p vo.ConfigParam) error { onChange = p.OnChange; return nil },
+		getConfigFunc: func(vo.ConfigParam) (string, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			return content, nil
+		},
+		listenConfigFunc: func(p vo.ConfigParam) error { relay = p.OnChange; return nil },
 	}
 	g, err := NewGovernanceConfig(stub, WithGovernanceTemplate("svc.governance"))
 	if err != nil {
 		t.Fatalf("NewGovernanceConfig: %v", err)
 	}
-	t.Cleanup(func() { _ = g.Close() })
-	return g, onChange
+	t.Cleanup(func() { _ = g.Close(context.Background()) })
+	// push 模拟一次 Nacos 配置发布：更新缓存 + 触发监听通知（relay 的实参
+	// 只透传 namespace，dataId/group 由桥按注册 key 闭合）。
+	return g, func(_, _, _, data string) {
+		mu.Lock()
+		content = data
+		mu.Unlock()
+		relay("", "", "", data)
+	}
 }
 
 // assertTimeout 断言 provider 对 (svc, method) 的查找结果为 wantMs（负值表示
@@ -86,7 +108,7 @@ func TestGovernanceTemplate_TimeoutApplied(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = g2.Close() }()
+	defer func() { _ = g2.Close(context.Background()) }()
 	if g2.TemplateTimeoutOptions() != nil {
 		t.Error("TemplateTimeoutOptions should be nil without WithGovernanceTemplate")
 	}
