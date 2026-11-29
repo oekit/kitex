@@ -326,17 +326,14 @@ func (g *GovernanceConfig) Close(ctx context.Context) error {
 		return err
 	}
 
-	var cancel func()
 	// 终态迁移收编 sync.Once（B1 契约：幂等下探进组件自身守卫）——重复
 	// Close 首次之外立即返回 nil，行为与 closed 闸等价。
 	g.closeOnce.Do(func() {
 		// 先排空在途 subscribe：否则反注册之后 subscribe 才注册监听器 = 泄漏
 		g.registerMu.Lock()
-		defer g.registerMu.Unlock()
 
 		g.mu.Lock()
 		g.closed = true
-		cancel = g.cancelSubs
 		g.callbacks = make(map[string]map[int64]func(string))
 		g.listening = make(map[string]bool)
 		for _, st := range g.states {
@@ -345,14 +342,16 @@ func (g *GovernanceConfig) Close(ctx context.Context) error {
 			st.nextRetry = time.Time{}
 		}
 		g.mu.Unlock()
-	})
 
-	if cancel != nil {
 		// 取消订阅生命周期根：全部 Watch 收尾 goroutine 摘除桥订阅（SDK
 		// 反注册异步完成），后台重试 goroutine 随 ctx.Done 退出；下次
 		// subscribe 会重建 ctx（见 subscribe 的 closed 分支）。
-		cancel()
-	}
+		// （锁外直调；gosec G118 需在闭包内可见字段被调用。）
+		if g.cancelSubs != nil {
+			g.cancelSubs()
+		}
+		g.registerMu.Unlock()
+	})
 	return nil
 }
 
