@@ -10,7 +10,7 @@ require (
 	github.com/kitex-contrib/resolver-dns v0.1.0
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6
 	github.com/oekit/bootstrap v0.8.0
-	github.com/oekit/concurrency v0.41.1
+	github.com/oekit/concurrency v0.42.0
 	github.com/oekit/core v0.21.0
 	github.com/oekit/logx v0.14.0
 	github.com/oekit/metrics v0.4.3
