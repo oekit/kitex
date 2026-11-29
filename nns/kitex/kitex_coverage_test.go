@@ -58,8 +58,9 @@ func TestRegistry_WithDefaultWeight(t *testing.T) {
 	c := newTestClient()
 	r := NewRegistry(c, WithDefaultWeight(50))
 	nr := r.(*nnsRegistry)
-	if nr.defaultWeight != 50 {
-		t.Errorf("defaultWeight = %d, want 50", nr.defaultWeight)
+	// 下沉后 defaultWeight 配置面住单源 RegisterCore（治理审计：nns registry 下沉）
+	if nr.core.DefaultWeight() != 50 {
+		t.Errorf("defaultWeight = %d, want 50", nr.core.DefaultWeight())
 	}
 }
 

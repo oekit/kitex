@@ -2,14 +2,13 @@ package kitex
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	kregistry "github.com/cloudwego/kitex/pkg/registry"
 	nnsclient "github.com/oekit/nns/client"
+	nnsreg "github.com/oekit/nns/registry"
 	ekiterr "github.com/oekit/pkg/errors"
-	"github.com/oekit/registry"
-	"github.com/oekit/registry/sdbridge"
+	ereg "github.com/oekit/registry"
 )
 
 // Register/Deregister 的缺省单次预算（#212，与 registry/kitex 的 #191 同
@@ -17,29 +16,33 @@ import (
 // 后自动 Register、server.Stop 时 Deregister——不设预算则底层 Registrar
 // （如 nacosimpl 经 invokeWithCtx 竞速）拿到的 ctx 永无截止时间，注册中心
 // 不可达时（反）注册退化为 SDK 内部阻塞时长，拖住整个优雅关停序列。缺省
-// 3s，单源 [sdbridge.DefaultRegisterBudget]（#216），应显著小于 bootstrap
-// 关停 closer 的预算。
+// 3s，单源 sdbridge.DefaultRegisterBudget（#216），现由
+// nnsregistry.RegisterCore 构造内置。
 
 // nnsRegistry 包装 nns ServiceClient，实现 Kitex registry.Registry。
+//
+// 薄壳化（治理审计「nns registry 下沉」）：配置面（权重/服务名兜底、单次
+// 预算）与执行骨架（服务名三级兜底链、Info→Instance 构造、mock/降级门控、
+// 预算化 (反)注册）已收口单源 [nnsreg.RegisterCore]（github.com/oekit/nns/
+// registry，与 hertz/nns 同源）；本类型只保留 Kitex 特化面——
+// kregistry.Registry 接口满足与 kregistry.Info 转换。
 //
 // 使用 ServiceClient 的 registrar 接口注册/注销，
 // 支持 mock 模式（registrar 为 nil 时静默跳过）。
 type nnsRegistry struct {
-	client             *nnsclient.ServiceClient
-	defaultWeight      int
-	defaultServiceName string
-	registerTimeout    time.Duration
-	deregisterTimeout  time.Duration
+	core *nnsreg.RegisterCore
 }
 
 var _ kregistry.Registry = (*nnsRegistry)(nil)
 
-// RegistryOption 是 NewRegistry 的配置选项函数类型。
-type RegistryOption func(*nnsRegistry)
+// RegistryOption 是 NewRegistry 的配置选项函数类型；下沉后即为
+// [nnsreg.RegisterOption] 的别名（单源选项集，hertz/nns 同一类型）。
+type RegistryOption = nnsreg.RegisterOption
 
 // WithDefaultWeight 设置当 Kitex Info.Weight 为 0 时使用的默认权重。
+// 缺省值 [ereg.DefaultInstanceWeight]（10）。语义单源见 [nnsreg.WithDefaultWeight]。
 func WithDefaultWeight(w int) RegistryOption {
-	return func(r *nnsRegistry) { r.defaultWeight = w }
+	return nnsreg.WithDefaultWeight(w)
 }
 
 // WithDefaultServiceName 设置 registry.Info.ServiceName 为空时的兜底服务名，
@@ -48,32 +51,24 @@ func WithDefaultWeight(w int) RegistryOption {
 // Kitex 填进 registry.Info.ServiceName 的值与 ServiceInfo.ServiceName 不同源，
 // 实测会是空串（#93）；不兜底则 sdbridge.ToInstance 直接报
 // "registry: service name is empty"，注册失败导致服务端进程起来就退出。
+// 语义单源见 [nnsreg.WithDefaultServiceName]。
 func WithDefaultServiceName(name string) RegistryOption {
-	return func(r *nnsRegistry) { r.defaultServiceName = name }
+	return nnsreg.WithDefaultServiceName(name)
 }
 
 // WithRegisterTimeout 设置 Register 的单次预算（#212）。缺省 3s
-// （[sdbridge.DefaultRegisterBudget]）。d <= 0 构造期 panic（fail-fast：预算是
-// 防拖死关停序列的护栏，非法值静默接受等于没护栏；与 registry/kitex
-// 同款语义）。
+// （RegisterCore 构造内置 sdbridge.DefaultRegisterBudget）。d <= 0 构造期
+// panic（fail-fast，前缀统一为 "nns registry: ..."）。语义单源见
+// [nnsreg.WithRegisterTimeout]。
 func WithRegisterTimeout(d time.Duration) RegistryOption {
-	return func(r *nnsRegistry) {
-		if d <= 0 {
-			panic(fmt.Sprintf("nns-kitex registry: WithRegisterTimeout requires d > 0, got %v", d))
-		}
-		r.registerTimeout = d
-	}
+	return nnsreg.WithRegisterTimeout(d)
 }
 
 // WithDeregisterTimeout 设置 Deregister 的单次预算（#212）。语义与约束同
 // [WithRegisterTimeout]；本预算应小于 bootstrap 给关停 closer 的超时。
+// 语义单源见 [nnsreg.WithDeregisterTimeout]。
 func WithDeregisterTimeout(d time.Duration) RegistryOption {
-	return func(r *nnsRegistry) {
-		if d <= 0 {
-			panic(fmt.Sprintf("nns-kitex registry: WithDeregisterTimeout requires d > 0, got %v", d))
-		}
-		r.deregisterTimeout = d
-	}
+	return nnsreg.WithDeregisterTimeout(d)
 }
 
 // NewRegistry 创建基于 NNS ServiceClient 的 Kitex Registry。
@@ -81,95 +76,52 @@ func WithDeregisterTimeout(d time.Duration) RegistryOption {
 // 返回的 Registry 可直接传给 Kitex Server 的 server.WithRegistry 选项。
 // c 为 nil 时构造期 panic fail-fast（hertz#219 孪生口径，#216/#289）——
 // 配置错误启动即暴露，避免拖到框架内部 goroutine 才炸出「未知来源 panic」。
-// 判定用手写 c == nil 而非 [sdbridge.EnsureNotNil]：c 是具体类型指针，
+// 判定用手写 c == nil 而非 sdbridge.EnsureNotNil：c 是具体类型指针，
 // 类型化 nil 指针装箱进 any 后 `dep == nil` 恒为 false（EnsureNotNil 文档
 // 明示的范围外形态，hertz/nns 侧注释点名过本坑）——EnsureNotNil 只适用于
-// 接口依赖。
+// 接口依赖。本层预检保留历史 panic 文案（#289）。
 func NewRegistry(c *nnsclient.ServiceClient, opts ...RegistryOption) kregistry.Registry {
 	if c == nil {
 		panic("nns-kitex: NewRegistry: client 不能为 nil（构造期 fail-fast，#289）")
 	}
-	r := &nnsRegistry{
-		client:            c,
-		defaultWeight:     int(registry.DefaultInstanceWeight),
-		registerTimeout:   sdbridge.DefaultRegisterBudget,
-		deregisterTimeout: sdbridge.DefaultRegisterBudget,
-	}
-	for _, opt := range opts {
-		opt(r)
-	}
-	return r
+	return &nnsRegistry{core: nnsreg.NewRegisterCore(c, opts...)}
 }
 
 // Register 将 Kitex 服务实例注册到 NNS 注册中心。
+//
+// info==nil 校验留在薄壳（框架参数，历史文案不变）；服务名三级兜底 +
+// weight 兜底 + tags 保留委托单源 [nnsreg.RegisterCore.BuildInstance]；
+// mock/降级门控与单次预算（#212 → #216 单源收口
+// sdbridge.RegisterWithBudget）委托 [nnsreg.RegisterCore.RegisterInstance]
+// ——接口无 ctx，单源内部补 Background + 预算，底层 Registrar 的取消/超时
+// 语义自此生效。错误前缀统一为 "nns registry: "（原 "nns-kitex registry: "）。
 func (r *nnsRegistry) Register(info *kregistry.Info) error {
-	if info == nil {
-		return ekiterr.New("nns-kitex registry: info is nil")
-	}
-
-	// weight <= 0 时使用 r.defaultWeight 兜底（委托 sdbridge.ToInstance）；
-	// ServiceName 为空时按 resolveServiceName 兜底（#93）
-	inst, err := sdbridge.ToInstance(r.resolveServiceName(info.ServiceName), info.Addr, info.Weight, r.defaultWeight, info.Tags)
+	inst, err := r.buildInstance(info)
 	if err != nil {
-		return ekiterr.Wrapf(err, "nns-kitex registry")
+		return err
 	}
-
-	// ServiceClient.Register 使用 Bootstrap.ServiceName 和 GetPodIP，
-	// 但 Kitex 的 info.Addr 可能不同（如 0.0.0.0），这里用 info 的实际地址。
-	if r.client.Registrar() == nil {
-		// mock 模式是有意跳过；非 mock 降级（启动时 Nacos 不可达）静默放行
-		// 会让服务"正常启动但永不可被发现"且无当次调用信号——显式报错
-		// 让 Required 注册语义生效（对齐 bootstrap Register 失败即回滚的行为）
-		if r.client.MockMode() {
-			return nil // mock 模式：静默跳过
-		}
-		return ekiterr.New("nns-kitex registry: registrar unavailable (degraded, not mock mode); service would be undiscoverable")
-	}
-	// 单次预算（#212 → #216 单源收口 sdbridge.RegisterWithBudget）：接口无
-	// ctx，这里补 Background + 预算，底层 Registrar 的取消/超时语义自此生效
-	// （budget <= 0 回退缺省预算）。
-	return sdbridge.RegisterWithBudget(context.Background(), r.client.Registrar(), inst, r.registerTimeout)
+	return r.core.RegisterInstance(context.Background(), inst)
 }
 
 // Deregister 从 NNS 注册中心注销 Kitex 服务实例。
 // 与 Register 对称：保留 tags、走 defaultWeight 与服务名兜底，
 // 依赖 metadata/权重匹配的注册中心才能正确注销。
+// server.Stop 关停路径的预算（#212 → #216）委托
+// [nnsreg.RegisterCore.DeregisterInstance]：注册中心不可达时最多阻塞
+// deregisterTimeout，不再拖死关停序列。
 func (r *nnsRegistry) Deregister(info *kregistry.Info) error {
-	if info == nil {
-		return ekiterr.New("nns-kitex registry: info is nil")
-	}
-
-	inst, err := sdbridge.ToInstance(r.resolveServiceName(info.ServiceName), info.Addr, info.Weight, r.defaultWeight, info.Tags)
+	inst, err := r.buildInstance(info)
 	if err != nil {
-		return ekiterr.Wrapf(err, "nns-kitex registry")
+		return err
 	}
-
-	if r.client.Registrar() == nil {
-		if r.client.MockMode() {
-			return nil // mock 模式：静默跳过
-		}
-		return ekiterr.New("nns-kitex registry: registrar unavailable (degraded, not mock mode)")
-	}
-	// 单次预算（#212 → #216 单源收口 sdbridge.DeregisterWithBudget）：
-	// server.Stop 关停路径的 Deregister 不再有无限预算，注册中心不可达时
-	// 最多阻塞 deregisterTimeout。
-	return sdbridge.DeregisterWithBudget(context.Background(), r.client.Registrar(), inst, r.deregisterTimeout)
+	return r.core.DeregisterInstance(context.Background(), inst)
 }
 
-// resolveServiceName 对空服务名兜底（#93）：Kitex 填进 registry.Info.ServiceName
-// 的值与 ServiceInfo.ServiceName 不同源，实测会是空串，而 sdbridge.ToInstance
-// 对空名硬报 "registry: service name is empty"（fail-closed 保留）。
-// 兜底顺序：显式 WithDefaultServiceName → ServiceClient Init 声明的自身服务名
-// （LocalServiceInit 记录，经 GetLocalService 可见）。均为空时保持 fail-closed。
-func (r *nnsRegistry) resolveServiceName(name string) string {
-	if name != "" {
-		return name
+// buildInstance 把 Kitex Info 转为 ereg.Instance：框架参数校验（info==nil
+// 拒绝，历史文案保留）留在薄壳；转换委托单源 RegisterCore.BuildInstance。
+func (r *nnsRegistry) buildInstance(info *kregistry.Info) (ereg.Instance, error) {
+	if info == nil {
+		return ereg.Instance{}, ekiterr.New("nns-kitex registry: info is nil")
 	}
-	if r.defaultServiceName != "" {
-		return r.defaultServiceName
-	}
-	if ls := r.client.GetLocalService(); ls != nil {
-		return ls.ServiceName.FullName
-	}
-	return ""
+	return r.core.BuildInstance(info.ServiceName, info.Addr, info.Weight, info.Tags)
 }
