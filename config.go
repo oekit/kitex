@@ -12,6 +12,7 @@ import (
 	"github.com/cloudwego/kitex/pkg/rpcinfo"
 	"github.com/cloudwego/kitex/pkg/rpctimeout"
 	"github.com/oekit/concurrency/async"
+	"github.com/oekit/concurrency/retry"
 	"github.com/oekit/core/governance"
 
 	"github.com/oekit/pkg/contextx"
@@ -619,6 +620,11 @@ func (g *GovernanceConfig) finishRetry(dataID string, subCtx context.Context) {
 }
 
 // backoffLocked 计算第 attempts 次失败后的退避（指数增长、封顶 retryMax）。
+//
+// 增长与封顶单源委托 retry.SaturatedBackoff（2026-11-30 深挖审计收编，
+// kitex#364：手抄 d*=2 缺 #283 溢出饱和护栏，etcdx#204 同款收敛的漏网；
+// 语义核对：attempts=1 返 base、max/2 门与封顶截断等价）。defaulting 与
+// max<base 钳制保留在本侧（SaturatedBackoff 对非正 initial 返 0，语义不同）。
 func (g *GovernanceConfig) backoffLocked(attempts int) time.Duration {
 	base, max := g.retryBase, g.retryMax
 	if base <= 0 {
@@ -627,17 +633,7 @@ func (g *GovernanceConfig) backoffLocked(attempts int) time.Duration {
 	if max < base {
 		max = defaultRetryMax
 	}
-	d := base
-	for i := 1; i < attempts; i++ {
-		if d >= max/2 {
-			return max
-		}
-		d *= 2
-	}
-	if d > max {
-		d = max
-	}
-	return d
+	return retry.SaturatedBackoff(base, max, attempts)
 }
 
 // retryLoop 按退避重试直到成功、Close（订阅 ctx 取消）或对象被重新订阅
