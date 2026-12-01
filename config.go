@@ -475,7 +475,7 @@ func (g *GovernanceConfig) subscribe(dataID string, callback func(string)) error
 	} else {
 		// 追加订阅：监听已在场，但新回调同样需要当前配置；Read 是无状态面
 		// （client.GetConfig 直读），临时构造源即可。
-		src = nacos.NewConfigSource(g.cli, nacos.Bootstrap{DataId: dataID, Group: g.group})
+		src = nacos.NewConfigSource(g.cli, g.firstReadBootstrap(dataID))
 	}
 
 	// 首拉：listen 成功后进行，保证失败时不留下「已应用配置但无热更通道」的状态
@@ -493,13 +493,26 @@ func (g *GovernanceConfig) subscribe(dataID string, callback func(string)) error
 	return nil
 }
 
+// firstReadBootstrap 构造 ConfigSource 的 Bootstrap：显式 FirstReadAttempts=1
+// 关闭 nacos v0.3.1 的传输层首读重试——kitex 自持治理层退避重试
+// （WithGovernanceRetryBackoff + 订阅状态机 Attempts 计数），两层重试叠加会
+// 把瞬时失败吸收在传输层（状态机看不到，降级面/可观测面失真）。重试策略
+// 所有权归 kitex 治理层，nacos 层只做单次转发（registry#316 的消费方适配）。
+func (g *GovernanceConfig) firstReadBootstrap(dataID string) nacos.Bootstrap {
+	return nacos.Bootstrap{
+		DataId:            dataID,
+		Group:             g.group,
+		FirstReadAttempts: 1,
+	}
+}
+
 // listen 为 dataID 注册一次监听（registry/nacos 传输层入口）：构造全新
 // ConfigSource，把变更通知（Read + 归一化 + 多路分发）绑到订阅生命周期根
 // ctx 上——Watch 的收尾 goroutine 在 Close 取消根 ctx 时级联摘除本订阅。
 // 单个订阅没有独立生命周期（GovernanceConfig 整体开关），不需要子 ctx。
 // 返回注册成功的源（供调用方做首拉）；失败返回 src.Err()。
 func (g *GovernanceConfig) listen(dataID string) (*nacos.ConfigSource, error) {
-	src := nacos.NewConfigSource(g.cli, nacos.Bootstrap{DataId: dataID, Group: g.group})
+	src := nacos.NewConfigSource(g.cli, g.firstReadBootstrap(dataID))
 	src.Watch(g.subCtx, g.changeHandler(dataID, src))
 	if err := src.Err(); err != nil {
 		// 注册失败：Watch 未启动收尾 goroutine，监听未挂上
@@ -694,7 +707,7 @@ func (g *GovernanceConfig) retryConnect(dataID string) error {
 
 	// 每次（重）注册都用全新 ConfigSource（见 subscribe 的传输层注释）；
 	// Read 是无状态面，同一实例顺带做首拉。重注册同样绑订阅生命周期根 ctx。
-	src := nacos.NewConfigSource(g.cli, nacos.Bootstrap{DataId: dataID, Group: g.group})
+	src := nacos.NewConfigSource(g.cli, g.firstReadBootstrap(dataID))
 	if needListen {
 		src.Watch(g.subCtx, g.changeHandler(dataID, src))
 		if err := src.Err(); err != nil {
