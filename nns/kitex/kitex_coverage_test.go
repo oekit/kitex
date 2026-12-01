@@ -57,7 +57,7 @@ func makeInfo(service, addr string, weight int, tags map[string]string) *registr
 func TestRegistry_WithDefaultWeight(t *testing.T) {
 	c := newTestClient()
 	r := NewRegistry(c, WithDefaultWeight(50))
-	nr := r.(*nnsRegistry)
+	nr := r
 	// 下沉后 defaultWeight 配置面住单源 RegisterCore（治理审计：nns registry 下沉）
 	if nr.core.DefaultWeight() != 50 {
 		t.Errorf("defaultWeight = %d, want 50", nr.core.DefaultWeight())
@@ -66,7 +66,7 @@ func TestRegistry_WithDefaultWeight(t *testing.T) {
 
 func TestRegistry_Register_BadAddr(t *testing.T) {
 	c := newTestClient()
-	r := NewRegistry(c).(*nnsRegistry)
+	r := NewRegistry(c)
 	// Build info with a non-TCP addr to force ParseAddr failure.
 	info := &registry.Info{ServiceName: "svc", Addr: &weirdAddr{}}
 	if err := r.Register(info); err == nil {
