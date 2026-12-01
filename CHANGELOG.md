@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.10.5] — 2026-12-01
+
+- chore: 地板随迁（registry v0.11.1/nacos v0.3.0/kitexotel v0.10.5 嵌套面）（tag 快照 CHANGELOG 回填：本版段在打 tag 时漏写，按 matrix-tools #151 先例补记——tag 快照不可动，本段落 main 供审计核验）。
+
 ## [v0.10.4] — 2026-11-30
 
 - refactor(nns): registry 胶水薄壳化——配置面/兜底链/预算化(反)注册下沉单源 github.com/oekit/nns/registry（治理审计「nns registry 下沉」，oekit#262 台账项，nns#296 随 v0.13.0 首发）——WithDefaultWeight/WithDefaultServiceName/WithRegisterTimeout/WithDeregisterTimeout 四选项与 resolveServiceName 三级兜底链、mock 门控、预算化 (反)注册骨架全部下沉；本仓 nns/kitex/registry.go 保留 Kitex 特化薄壳（kregistry.Registry 接口满足、*kregistry.Info 转换）。行为面：错误/panic 前缀统一为 "nns registry: ..."（原 "nns-kitex registry: "，调用方不应解析文案）；mock 门控、三级兜底、3s 缺省预算、权重 10 缺省逐字保持。公开签名不变（NewRegistry 仍返回 kregistry.Registry），零迁移成本。同波 nns 地板 v0.12.0→v0.13.0 + 新增 nns/nacos v0.1.0（facade_integration_test.go 的 nnsnacos.New 消费面，nns#289）。关联问题单：oekit#262。
