@@ -300,11 +300,11 @@ kitex 侧的就绪探活**没有区分「探活失败（启动失败）」与「
 
 ## [observability/tracing/instrumentation/kitexotel/v0.1.0] — 2026-10-24
 
-- **BREAKING**: 根模块依赖面断开 apache/thrift v0.16.0——kitexotel 与 istio 拆成嵌套模块（import 路径不变），根包 NewServerTracingSuite / NewClientTracingSuite 迁至 kitexotel；下游选到的 thrift 回到 v0.13.0（#37）
+- **首版**：自 github.com/oekit/kitex 拆分为独立嵌套模块（随 kitex v0.7.0 同 train；首版无旧 API，无迁移面；行为与拆分前一致）。
 
 ## [istio/v0.1.0] — 2026-10-24
 
-- **BREAKING**: 根模块依赖面断开 apache/thrift v0.16.0——kitexotel 与 istio 拆成嵌套模块（import 路径不变），根包 NewServerTracingSuite / NewClientTracingSuite 迁至 kitexotel；下游选到的 thrift 回到 v0.13.0（#37）
+- **首版**：自 github.com/oekit/kitex 拆分为独立嵌套模块（随 kitex v0.7.0 同 train；首版无旧 API，无迁移面；行为与拆分前一致）。
 
 ## [v0.7.0] — 2026-10-24
 
