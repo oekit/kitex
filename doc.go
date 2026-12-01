@@ -9,11 +9,13 @@
 //     （kitexotel.NewServerTracingSuite / kitexotel.NewClientTracingSuite）。
 //     v0.7.0 起本包不再持有该能力：obs-opentelemetry 会把 apache/thrift 抬到
 //     v0.16.0，留在根模块会打断下游按 thrift 0.13 生成的 Thrift 代码（#37）。
-//   - 治理配置：从 Nacos 配置中心加载 retry/rpc_timeout/circuit_breaker/limiter 策略并热更新（见 [NewGovernanceConfig]）；
-//     订阅失败可经 [GovernanceConfig.SubscriptionStates] / [GovernanceConfig.Degraded] 查询，
-//     后台按指数退避自动重连（[WithGovernanceRetryBackoff] 调参，#315）。
-//   - Suite 聚合：以 Kitex [client.Suite]/[server.Suite] 形式聚合治理选项（见 [NewClientSuite]、[NewServerSuite]）；
-//     gov 为 nil 且显式启用策略时构造期 panic（fail-fast，#315）。
+//   - 治理配置：从 Nacos 配置中心加载 retry/rpc_timeout/circuit_breaker/limiter 策略并热更新、
+//     Suite 聚合（ClientSuite/ServerSuite）——**已迁嵌套模块** github.com/oekit/kitex/nacosgov
+//     （nacosgov.NewGovernanceConfig / nacosgov.NewClientSuite / nacosgov.NewServerSuite）。
+//     v0.11.0 起（kitex#376）本包不再持有该能力：nacos-sdk-go 是 60+ 第三方模块的
+//     重依赖，留在根模块会把不接 Nacos 的下游整体拖下水（与 kitexotel/istio 的
+//     thrift 抬升隔离同款纪律）。订阅失败可经 nacosgov.GovernanceConfig 的
+//     SubscriptionStates / Degraded 查询，后台按指数退避自动重连（#315）。
 //   - 启动辅助：与 ekit [bootstrap.App] 集成的生命周期管理（见 [RunServer]）。
 //
 // # 快速开始
@@ -26,10 +28,10 @@
 //	    server.WithSuite(kitexotel.NewServerTracingSuite()),
 //	)
 //
-//	// 3. 治理配置（需 Nacos config client）
-//	gov, _ := kitex.NewGovernanceConfig(configCli)
+//	// 3. 治理配置（需 Nacos config client；v0.11.0 起随嵌套模块 nacosgov 提供）
+//	gov, _ := nacosgov.NewGovernanceConfig(configCli)
 //	svr := echo.NewServer(new(Impl),
-//	    server.WithSuite(kitex.NewServerSuite("echo", gov)),
+//	    server.WithSuite(nacosgov.NewServerSuite("echo", gov)),
 //	)
 //
 // # 优雅退出最佳实践（对照官方 best practice 文档）

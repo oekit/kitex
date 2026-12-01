@@ -16,6 +16,7 @@ import (
 
 	"github.com/cloudwego/kitex/pkg/serviceinfo"
 	"github.com/cloudwego/kitex/server"
+	"github.com/oekit/bootstrap"
 	"github.com/oekit/concurrency/async"
 	"github.com/oekit/core/lifecycle"
 	echoservice "github.com/oekit/kitex/internal/e2e/kitex_gen/kitex/echo/echoservice"
@@ -803,4 +804,34 @@ func TestRunServer_StopIdempotent_SecondStopReturnsNil(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("Run() did not return after Stop")
 	}
+}
+
+// --- RunServer 与 bootstrap.App 集成冒烟（原 suite_test.go 的 bootstrap 半边，
+// 2026-12-02 治理族下沉 nacosgov 后随 RunServer 落位本文件） ---
+
+// TestRunServer_RegistersShutdownHook 验证 RunServer 把 svr 关停挂进 bootstrap
+// App 生命周期（不 panic 冒烟）。
+func TestRunServer_RegistersShutdownHook(t *testing.T) {
+	mgr := lifecycle.New(100 * time.Millisecond)
+	app := bootstrap.NewApp(mgr)
+
+	svr := server.NewServer()
+	if svr == nil {
+		t.Fatal("expected non-nil server")
+	}
+
+	// Should not panic
+	RunServer(app, "test-kitex", svr)
+}
+
+// TestRunServer_MultipleServers 验证同一 App 可挂多个 kitex server。
+func TestRunServer_MultipleServers(t *testing.T) {
+	mgr := lifecycle.New(100 * time.Millisecond)
+	app := bootstrap.NewApp(mgr)
+
+	svr1 := server.NewServer()
+	svr2 := server.NewServer()
+
+	RunServer(app, "kitex-1", svr1)
+	RunServer(app, "kitex-2", svr2)
 }

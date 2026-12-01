@@ -1,4 +1,4 @@
-package kitex
+package nacosgov
 
 // #197 回归：Nacos 上删除治理配置时 SDK 投递空串（非 JSON），必须按
 // 「整表删除 = 治理面回退默认」处理，而不是当成坏 JSON 保留上一轮旧策略。
