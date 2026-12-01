@@ -19,7 +19,7 @@ go get github.com/oekit/kitex@v0.11.0
 子包 `nns/kitex` 与 `registry/kitex`（注册发现）、`observability`（kitexprom 方法级指标）、
 `kitexmeta`（trace_id/业务元信息跨 RPC 透传）；**嵌套模块**（独立发版、依赖隔离）：
 `nacosgov`（Nacos 治理配置热更：`NewGovernanceConfig` retry/rpc_timeout/circuit_breaker/limiter
-全量同步语义 + `ClientSuite`/`ServerSuite` 一键装配）、
+全量同步语义 + `ClientSuite`/`ServerSuite` 一键装配 + `RunWithGovernance` 优雅关停一行接线）、
 `observability/tracing/instrumentation/kitexotel`（OTel 链路接入）、`istio`（xDS 动态熔断，
 Proxyless 对接 Istio，原独立微库已收编）。
 
