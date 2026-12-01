@@ -14,6 +14,9 @@ updates:
   # **不登记 ⇒ 该嵌套模块的依赖永远不会被提议升级，且没有任何报错**（#118）。
   # 2026-10-28 实测：本仓曾漏登记 /istio、/observability/tracing/instrumentation/kitexotel ⇒ 共 130 项间接依赖被静默冻结
   # （形态是「直接依赖都是最新、落后全在间接依赖」⇒ 冻结落在下游的构建产物上）。
+  # 2026-12-02 审计补登 /nacosgov；并修复 kitexotel 条目尾部误并入的重复
+  # `directory: /cmd/thrift2openapi` 键——YAML 重复键后者覆盖前者 ⇒ kitexotel
+  # 实际从未被登记（正是上述「无任何报错」的静默冻结形态）。
   - package-ecosystem: gomod
     directory: /istio
     schedule:
@@ -30,4 +33,19 @@ updates:
       all-deps:
         patterns:
           - "*"
+  - package-ecosystem: gomod
     directory: /cmd/thrift2openapi
+    schedule:
+      interval: weekly
+    groups:
+      all-deps:
+        patterns:
+          - "*"
+  - package-ecosystem: gomod
+    directory: /nacosgov
+    schedule:
+      interval: weekly
+    groups:
+      all-deps:
+        patterns:
+          - "*"

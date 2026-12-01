@@ -1,6 +1,7 @@
 package nacosgov
 
 import (
+	"context"
 	"testing"
 
 	"github.com/cloudwego/kitex/pkg/retry"
@@ -34,15 +35,15 @@ func TestClientSuite_Close(t *testing.T) {
 	// kitex client.Close() 只关闭自建的治理对象，不关闭经 WithRetryContainer
 	// 注入的用户容器——Suite 必须自行提供 Close 释放 retry 容器内的熔断面板。
 	suite := NewClientSuite("c", "s", g, WithRetry())
-	if err := suite.Close(); err != nil {
+	if err := suite.Close(context.Background()); err != nil {
 		t.Errorf("Close: %v", err)
 	}
-	if err := suite.Close(); err != nil {
+	if err := suite.Close(context.Background()); err != nil {
 		t.Errorf("second Close (idempotent): %v", err)
 	}
 
 	empty := NewClientSuite("c", "s", g)
-	if err := empty.Close(); err != nil {
+	if err := empty.Close(context.Background()); err != nil {
 		t.Errorf("empty suite Close: %v", err)
 	}
 }

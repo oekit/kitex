@@ -1,12 +1,14 @@
 package nacosgov
 
 import (
+	"context"
 	"sync"
 
 	"github.com/cloudwego/kitex/client"
 	klimiter "github.com/cloudwego/kitex/pkg/limiter"
 	"github.com/cloudwego/kitex/server"
 	"github.com/oekit/metrics/resilience"
+	"github.com/oekit/pkg/contextx"
 	prom "github.com/prometheus/client_golang/prometheus"
 )
 
@@ -31,9 +33,19 @@ func (s *ClientSuite) Options() []client.Option {
 // Close 释放本 Suite 创建、且不受 kitex client 生命周期管理的治理资源
 // （retry 容器内部的熔断面板；CBSuite 由 client.Close() 自动关闭，无需在此处理）。
 //
+// 签名遵循矩阵统一生命周期契约 Close(ctx context.Context) error：ctx 先做
+// 取消预检（已取消则不下探资源释放，与 [GovernanceConfig.Close] 同一惯例）；
+// 内部 closer 链（retry.Container.Close / cbStatePoller.Stop）均为同步内存面
+// 收尾、无异步等待点，故 ctx 不再向下传递。
+//
 // 必须在所有由本 Suite 构建的 client 关闭之后再调用——提前调用会使 retry
 // 容器的重试熔断面板失效。幂等，可安全重复调用。
-func (s *ClientSuite) Close() error {
+func (s *ClientSuite) Close(ctx context.Context) error {
+	ctx = contextx.OrBackground(ctx)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
 	s.closeOnce.Do(func() {
 		for _, c := range s.closers {
 			if err := c(); err != nil && s.closeErr == nil {
