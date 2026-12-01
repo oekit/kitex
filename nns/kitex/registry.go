@@ -84,7 +84,7 @@ func NewRegistry(c *nnsclient.ServiceClient, opts ...RegistryOption) kregistry.R
 	if c == nil {
 		panic("nns-kitex: NewRegistry: client 不能为 nil（构造期 fail-fast，#289）")
 	}
-	return &nnsRegistry{core: nnsreg.NewRegisterCore(c, opts...)}
+	return &nnsRegistry{core: nnsreg.NewServiceClientCore(c, opts...)}
 }
 
 // Register 将 Kitex 服务实例注册到 NNS 注册中心。

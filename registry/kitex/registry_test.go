@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
 	kregistry "github.com/cloudwego/kitex/pkg/registry"
 	"github.com/oekit/core/network"
+	nnsreg "github.com/oekit/nns/registry"
 	"github.com/oekit/registry"
 	registrymocks "github.com/oekit/registry/registrymocks"
 )
@@ -204,7 +206,11 @@ func TestToInstance(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := &kitexRegistry{defaultServiceName: tt.defaultName, defaultWeight: tt.defaultWeight}
+			// 薄壳化后配置面住单源 RegisterCore（Lane-3 中#4）：经直连构造 +
+			// 选项装配（与 NewRegistry 同缝，mock registrar 仅占位）
+			r := &kitexRegistry{core: nnsreg.NewRegisterCore(&registrymocks.Registrar{},
+				nnsreg.WithDefaultServiceName(tt.defaultName),
+				nnsreg.WithDefaultWeight(tt.defaultWeight))}
 			inst, err := r.toInstance(tt.info)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("toInstance() error = %v, wantErr %v", err, tt.wantErr)
@@ -360,6 +366,20 @@ func TestRegistry_WithTimeout_Negative_Panics(t *testing.T) {
 	mock := &registrymocks.Registrar{}
 	assertPanic(t, func() { NewRegistry(mock, WithRegisterTimeout(-1)) })
 	assertPanic(t, func() { NewRegistry(mock, WithDeregisterTimeout(0)) })
+}
+
+// TestRegistry_WithTimeout_PanicPrefix 前缀注入契约（Lane-3 中#4）：经
+// [NewRegistry] 构造（领域前缀 "kitex registry: " 前置注入）时，预算选项
+// panic 文案与历史逐字一致——直连消费方错误形态零变化的运行期钉子。
+func TestRegistry_WithTimeout_PanicPrefix(t *testing.T) {
+	defer func() {
+		p := recover()
+		msg, ok := p.(string)
+		if !ok || !strings.HasPrefix(msg, "kitex registry: WithRegisterTimeout requires d > 0, got ") {
+			t.Errorf("panic = %v, want historical kitex-prefix text", p)
+		}
+	}()
+	NewRegistry(&registrymocks.Registrar{}, WithRegisterTimeout(0))
 }
 
 func assertPanic(t *testing.T, fn func()) {
