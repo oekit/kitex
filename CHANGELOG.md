@@ -4,6 +4,7 @@
 
 ## [v0.10.5] — 2026-12-01
 
+- refactor(bootstrap): RunServer 编排收编 bootstrap.RunServerCore 单源（服务族审计条目 1，oekit/bootstrap#334，kitex#375）——GoBackground/recover→关机/禁用探活同步回调/探活三分叉/超时归一编排 ~55 行平行退役（本仓净 -29 行）；领域皮（端口归属预检 #38/RegisterStartHook 就绪门 #120/#137/Stop 看门狗 #299 经 BeforeProbe/ExitBackground 缝接线）原样留仓；公开 Option 面签名零变化。bootstrap 地板随迁 v0.9.0
 - chore: 地板随迁（registry v0.11.1/nacos v0.3.0/kitexotel v0.10.5 嵌套面）（tag 快照 CHANGELOG 回填：本版段在打 tag 时漏写，按 matrix-tools #151 先例补记——tag 快照不可动，本段落 main 供审计核验）。
 
 ## [v0.10.4] — 2026-11-30
