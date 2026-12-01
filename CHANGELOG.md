@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.10.6] — 2026-12-01
+
+- fix(governance): ConfigSource 显式 FirstReadAttempts=1——nacos v0.3.1 传输层首读重试与治理层重试解耦（registry#316 消费方适配，kitex#385）：nacos v0.3.1 默认首读重试（3 次/2s 退避）会把瞬时 GetConfig 失败吸收在传输层，订阅状态机 Attempts 计数/降级面失真（CI TestSubscriptionStates 二连红实锤）；kitex 自持 WithGovernanceRetryBackoff + Attempts 计数是重试策略唯一权威，nacos 层改单次转发；三处 NewConfigSource 构造统一经 firstReadBootstrap 助手。registry/nacos 地板随迁 v0.3.1
+
 ## [v0.10.5] — 2026-12-01
 
 - refactor(bootstrap): RunServer 编排收编 bootstrap.RunServerCore 单源（服务族审计条目 1，oekit/bootstrap#334，kitex#375）——GoBackground/recover→关机/禁用探活同步回调/探活三分叉/超时归一编排 ~55 行平行退役（本仓净 -29 行）；领域皮（端口归属预检 #38/RegisterStartHook 就绪门 #120/#137/Stop 看门狗 #299 经 BeforeProbe/ExitBackground 缝接线）原样留仓；公开 Option 面签名零变化。bootstrap 地板随迁 v0.9.0
