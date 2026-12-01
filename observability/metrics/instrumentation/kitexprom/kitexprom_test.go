@@ -65,10 +65,12 @@ func TestClientOption_WiresTracer(t *testing.T) {
 	_ = ServerOption(prom.NewRegistry())
 }
 
-// TestAsRegistry_Fallback 非 *prom.Registry 类型回退 ekit 默认 Registry
-// （metrics.Registry 自身就是 *prom.Registry，指标仍暴露在 /metrics 端点；
-// 注意 DefaultRegisterer 的动态类型恰是 *Registry，走透传而非回退）。
-func TestAsRegistry_Fallback(t *testing.T) {
+// TestAsRegistry_Acceptance 钉住 asRegistry 的接受面：nil 回退 ekit 默认
+// Registry；*prom.Registry 透传（prom.DefaultRegisterer 的动态类型恰是
+// *Registry，走透传）；非 nil 且非 *prom.Registry 的自定义 Registerer
+// 构造期 fail-fast（panic）——第七轮审计 Lane-4#5：此前静默改道 ekit 默认
+// Registry 且 tracerKey 塌缩，指标无声漂移。
+func TestAsRegistry_Acceptance(t *testing.T) {
 	if asRegistry(nil) != metrics.Registry {
 		t.Fatal("nil should fall back to ekit metrics.Registry")
 	}
@@ -79,13 +81,34 @@ func TestAsRegistry_Fallback(t *testing.T) {
 	if asRegistry(prom.DefaultRegisterer) != prom.DefaultRegisterer {
 		t.Fatal("DefaultRegisterer (dynamic type *Registry) should pass through")
 	}
-	// 裸接口包装（非 *Registry 动态类型）才回退
-	if asRegistry(onlyRegisterer{custom}) != metrics.Registry {
-		t.Fatal("plain Registerer should fall back to ekit metrics.Registry")
-	}
+	// 裸接口包装（非 *Registry 动态类型）⇒ 构造期 fail-fast，不再静默改道
+	assertPanics(t, func() { asRegistry(onlyRegisterer{custom}) })
 }
 
 type onlyRegisterer struct{ prom.Registerer }
+
+// assertPanics 断言 fn 构造期 panic（Lane-4#5 fail-fast 面的共用助手）。
+func assertPanics(t *testing.T, fn func()) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r == nil {
+			t.Fatal("expected panic (construction-time fail-fast), got none")
+		}
+	}()
+	fn()
+}
+
+// TestNewClientTracer_NonPromRegistryPanics 是 Lane-4#5 的导出面回归钉：
+// 非 *prom.Registry 的 Registerer 传入构造工厂必须构造期 fail-fast——此前
+// 静默改道默认 Registry（指标落错面）且 tracerKey 塌缩（多个不同
+// Registerer 共享同一 tracer），错误配置无声漂移。panic 发生在 tracerKey
+// 构造处（loadOrNewTracer 之前），缓存不被污染。
+func TestNewClientTracer_NonPromRegistryPanics(t *testing.T) {
+	assertPanics(t, func() { NewClientTracer(onlyRegisterer{prom.NewRegistry()}) })
+	assertPanics(t, func() { NewServerTracer(onlyRegisterer{prom.NewRegistry()}) })
+	assertPanics(t, func() { ClientOption(onlyRegisterer{prom.NewRegistry()}) })
+	assertPanics(t, func() { ServerOption(onlyRegisterer{prom.NewRegistry()}) })
+}
 
 // TestRegistryReuse 同 Registry 重复创建 tracer 必须幂等（返回同实例）：
 // 插件内部 MustRegister 不去重，裸调用第二次会 panic duplicate collector——
