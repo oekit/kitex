@@ -8,7 +8,7 @@
 ## 安装
 
 ```bash
-go get github.com/oekit/kitex@v0.10.5
+go get github.com/oekit/kitex@v0.11.0
 ```
 
 ## 这个仓库做什么
