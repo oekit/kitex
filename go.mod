@@ -14,7 +14,7 @@ require (
 	github.com/oekit/core v0.21.0
 	github.com/oekit/logx v0.14.0
 	github.com/oekit/metrics v0.4.3
-	github.com/oekit/nns v0.13.0
+	github.com/oekit/nns v0.13.1
 	github.com/oekit/nns/nacos v0.1.0
 	github.com/oekit/registry v0.11.1
 	github.com/oekit/registry/nacos v0.3.0
@@ -24,7 +24,7 @@ require (
 
 require (
 	github.com/kr/pretty v0.3.1 // indirect
-	github.com/oekit/registry/nacosimpl v0.3.0 // indirect
+	github.com/oekit/registry/nacosimpl v0.3.1 // indirect
 	github.com/rogpeppe/go-internal v1.14.1 // indirect
 	go.opentelemetry.io/otel v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
