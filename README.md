@@ -14,11 +14,12 @@ go get github.com/oekit/kitex@v0.10.5
 ## 这个仓库做什么
 
 为 CloudWeGo Kitex 提供生产级运行时集成：klog→logx 日志桥接（caller 归属已修正）、
-`NewGovernanceConfig` 治理配置热更（retry/rpc_timeout/circuit_breaker/limiter，全量同步语义）、
-`ClientSuite`/`ServerSuite` 一键装配、`RunServer` 接 bootstrap 优雅退出、`WithBizErrorBridge`
-对端业务异常→ekit BizError 桥接、`NewPanicLogMiddleware`/`SetDefaultPanicHandler` panic 收编；
+`RunServer` 接 bootstrap 优雅退出、`WithBizErrorBridge` 对端业务异常→ekit BizError 桥接、
+`NewPanicLogMiddleware`/`SetDefaultPanicHandler` panic 收编；
 子包 `nns/kitex` 与 `registry/kitex`（注册发现）、`observability`（kitexprom 方法级指标）、
 `kitexmeta`（trace_id/业务元信息跨 RPC 透传）；**嵌套模块**（独立发版、依赖隔离）：
+`nacosgov`（Nacos 治理配置热更：`NewGovernanceConfig` retry/rpc_timeout/circuit_breaker/limiter
+全量同步语义 + `ClientSuite`/`ServerSuite` 一键装配）、
 `observability/tracing/instrumentation/kitexotel`（OTel 链路接入）、`istio`（xDS 动态熔断，
 Proxyless 对接 Istio，原独立微库已收编）。
 
@@ -27,6 +28,7 @@ Proxyless 对接 Istio，原独立微库已收编）。
 > （#37）。需要它们时单独 `go get`（import 路径不变）：
 
 ```bash
+go get github.com/oekit/kitex/nacosgov@latest                                        # Nacos 治理热更
 go get github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel@latest  # OTel 链路
 go get github.com/oekit/kitex/istio@latest                                           # xDS 动态熔断
 ```

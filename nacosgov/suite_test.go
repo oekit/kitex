@@ -1,37 +1,8 @@
-package kitex
+package nacosgov
 
 import (
 	"testing"
-	"time"
-
-	"github.com/cloudwego/kitex/server"
-	"github.com/oekit/bootstrap"
-	"github.com/oekit/core/lifecycle"
 )
-
-func TestRunServer_RegistersShutdownHook(t *testing.T) {
-	mgr := lifecycle.New(100 * time.Millisecond)
-	app := bootstrap.NewApp(mgr)
-
-	svr := server.NewServer()
-	if svr == nil {
-		t.Fatal("expected non-nil server")
-	}
-
-	// Should not panic
-	RunServer(app, "test-kitex", svr)
-}
-
-func TestRunServer_MultipleServers(t *testing.T) {
-	mgr := lifecycle.New(100 * time.Millisecond)
-	app := bootstrap.NewApp(mgr)
-
-	svr1 := server.NewServer()
-	svr2 := server.NewServer()
-
-	RunServer(app, "kitex-1", svr1)
-	RunServer(app, "kitex-2", svr2)
-}
 
 func TestClientSuite_OptionsReturnsSlice(t *testing.T) {
 	s := &ClientSuite{}

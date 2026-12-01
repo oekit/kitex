@@ -15,7 +15,7 @@ import (
 	ekiterr "github.com/oekit/pkg/errors"
 )
 
-// srvLog 是 server 生命周期专用 logger；治理配置日志见 govLog（component=kitex-gov）。
+// srvLog 是 server 生命周期专用 logger；治理配置日志见 nacosgov 包的 govLog（component=kitex-gov）。
 var srvLog = logx.Delegating("kitex")
 
 // RunServerOption 配置 RunServer 的就绪回调行为。

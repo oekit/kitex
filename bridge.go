@@ -68,7 +68,7 @@ import (
 //	    },
 //	})
 //
-// 重试容器(含 [NewClientSuite] 的 Nacos 热更 retry)同样消费该谓词,组合时
+// 重试容器(含 nacosgov.NewClientSuite 的 Nacos 热更 retry,kitex#376 起随嵌套模块 github.com/oekit/kitex/nacosgov)同样消费该谓词,组合时
 // 按同一口径排除 *BizError。
 //
 // # TTHeader 传输前提(#94)
