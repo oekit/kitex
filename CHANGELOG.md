@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.11.0] — 2026-12-02
+
+- **BREAKING**（refactor）：Nacos 治理族整仓下沉嵌套模块 `github.com/oekit/kitex/nacosgov`（2026-12-01 审计 R3 架构面，kitex#376，kitex#387；nacosgov/v0.1.0 同 train）——GovernanceConfig/NewGovernanceConfig/NewClientSuite/NewServerSuite/SubscriptionState/WithGovernanceRetryBackoff 等全族 import 路径 `github.com/oekit/kitex` → `github.com/oekit/kitex/nacosgov`（导出符号与签名零改动，机械改 import 即完成迁移）。动机：治理族是根模块唯一的 nacos-sdk 依赖面，全矩阵零外部生产消费方（grep 核实）——下沉后根 go.mod 摘 nacos-sdk-go/v2 + registry/nacos + registry/nacosimpl + nns/nacos（-40 行 require，nacos 全家桶 29 个 alibaba/aliyun 传递依赖全清），`go list -deps .` nacos 零命中。nns/kitex facade 集成测试改走 nns 根包 mock 门面（同一入口零三方依赖）。** BREAKING 迁移：`import "github.com/oekit/kitex"` → `import "github.com/oekit/kitex/nacosgov"`（其余不变）
+
 ## [v0.10.6] — 2026-12-01
 
 - fix(governance): ConfigSource 显式 FirstReadAttempts=1——nacos v0.3.1 传输层首读重试与治理层重试解耦（registry#316 消费方适配，kitex#385）：nacos v0.3.1 默认首读重试（3 次/2s 退避）会把瞬时 GetConfig 失败吸收在传输层，订阅状态机 Attempts 计数/降级面失真（CI TestSubscriptionStates 二连红实锤）；kitex 自持 WithGovernanceRetryBackoff + Attempts 计数是重试策略唯一权威，nacos 层改单次转发；三处 NewConfigSource 构造统一经 firstReadBootstrap 助手。registry/nacos 地板随迁 v0.3.1
