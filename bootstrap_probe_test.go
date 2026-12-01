@@ -26,10 +26,9 @@ func TestProbeAndReady_AbortedReturnsSentinel(t *testing.T) {
 
 	// started/runDone 传 nil（永不就绪），保证命中 ctx 分支。
 	err := probeAndReady(ctx, app, "test-svc", &runServerConfig{
-		onReady:      func(context.Context) {},
-		probeTimeout: 30 * time.Second,
-		probeAddr:    "127.0.0.1:1", // 必然连不上的探活目标
-	}, nil, nil)
+		onReady:   func(context.Context) {},
+		probeAddr: "127.0.0.1:1", // 必然连不上的探活目标
+	}, nil, nil, 30*time.Second)
 	if !errors.Is(err, lifecycle.ErrProbeAborted) {
 		t.Fatalf("probeAndReady err = %v，期望 lifecycle.ErrProbeAborted", err)
 	}
@@ -45,10 +44,9 @@ func TestProbeAndReady_TimeoutIsNotAbort(t *testing.T) {
 	app := newFakeApp()
 
 	err := probeAndReady(context.Background(), app, "test-svc", &runServerConfig{
-		onReady:      func(context.Context) {},
-		probeTimeout: 100 * time.Millisecond,
-		probeAddr:    "127.0.0.1:1", // 必然连不上的探活目标
-	}, nil, nil)
+		onReady:   func(context.Context) {},
+		probeAddr: "127.0.0.1:1", // 必然连不上的探活目标
+	}, nil, nil, 100*time.Millisecond)
 	if err == nil {
 		t.Fatal("probeAndReady 在探活目标不可达时必须失败")
 	}
@@ -67,10 +65,9 @@ func TestProbeAndReady_AbortWinsOverTimeout(t *testing.T) {
 	cancel()
 
 	err := probeAndReady(ctx, app, "test-svc", &runServerConfig{
-		onReady:      func(context.Context) {},
-		probeTimeout: time.Nanosecond, // 立即超时
-		probeAddr:    "127.0.0.1:1",
-	}, nil, nil)
+		onReady:   func(context.Context) {},
+		probeAddr: "127.0.0.1:1",
+	}, nil, nil, time.Nanosecond) // 立即超时
 	if !errors.Is(err, lifecycle.ErrProbeAborted) {
 		t.Fatalf("关停与超时同时发生时 err = %v，期望 lifecycle.ErrProbeAborted（关停优先）", err)
 	}
@@ -94,13 +91,12 @@ func TestProbeAndReady_ServerExitedBeforeReady_NoReady(t *testing.T) {
 
 	var readyCalled atomic.Int64
 	cfg := &runServerConfig{
-		onReady:      func(context.Context) { readyCalled.Add(1) },
-		probeTimeout: 2 * time.Second,
-		probeAddr:    ln.Addr().String(),
+		onReady:   func(context.Context) { readyCalled.Add(1) },
+		probeAddr: ln.Addr().String(),
 	}
 
 	// 场景 A：server 在探活开始前已退出（started 永不就绪、runDone 已关闭）。
-	err = probeAndReady(context.Background(), app, "stolen-svc", cfg, nil, closedChan())
+	err = probeAndReady(context.Background(), app, "stolen-svc", cfg, nil, closedChan(), 2*time.Second)
 	if err == nil {
 		t.Fatal("端口被抢占且 server 已退出时，probeAndReady 必须失败")
 	}
@@ -113,7 +109,7 @@ func TestProbeAndReady_ServerExitedBeforeReady_NoReady(t *testing.T) {
 
 	// 场景 B：启动钩子已触发（started 就绪）但 server 随即退出（runDone 已
 	// 关闭）——两信号同时就绪时无论 select 先命中哪一支，都必须失败、不回调。
-	err = probeAndReady(context.Background(), app, "stolen-svc", cfg, closedChan(), closedChan())
+	err = probeAndReady(context.Background(), app, "stolen-svc", cfg, closedChan(), closedChan(), 2*time.Second)
 	if err == nil {
 		t.Fatal("server 已退出时，probeAndReady 必须失败（含建连成功后的复核分支）")
 	}
@@ -146,10 +142,9 @@ func TestProbeAndReady_StartedThenConnected_FiresReady(t *testing.T) {
 	var readyCalled atomic.Int64
 	runDone := make(chan struct{}) // 不关闭：server 持续 serving
 	err = probeAndReady(context.Background(), app, "ok-svc", &runServerConfig{
-		onReady:      func(context.Context) { readyCalled.Add(1) },
-		probeTimeout: 2 * time.Second,
-		probeAddr:    ln.Addr().String(),
-	}, closedChan(), runDone)
+		onReady:   func(context.Context) { readyCalled.Add(1) },
+		probeAddr: ln.Addr().String(),
+	}, closedChan(), runDone, 2*time.Second)
 	if err != nil {
 		t.Fatalf("正常就绪路径不应失败：%v", err)
 	}
@@ -164,10 +159,9 @@ func TestProbeAndReady_NeverStarted_TimesOut(t *testing.T) {
 	app := newFakeApp()
 
 	err := probeAndReady(context.Background(), app, "slow-svc", &runServerConfig{
-		onReady:      func(context.Context) {},
-		probeTimeout: 100 * time.Millisecond,
-		probeAddr:    "127.0.0.1:1",
-	}, nil, nil)
+		onReady:   func(context.Context) {},
+		probeAddr: "127.0.0.1:1",
+	}, nil, nil, 100*time.Millisecond)
 	if err == nil {
 		t.Fatal("server 永不 started 时必须超时失败")
 	}
