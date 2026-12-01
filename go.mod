@@ -17,7 +17,7 @@ require (
 	github.com/oekit/nns v0.13.1
 	github.com/oekit/nns/nacos v0.1.0
 	github.com/oekit/registry v0.11.1
-	github.com/oekit/registry/nacos v0.3.1
+	github.com/oekit/registry/nacos v0.3.2
 	github.com/oekit/tracing v0.5.0
 	github.com/prometheus/client_golang v1.25.0
 )
