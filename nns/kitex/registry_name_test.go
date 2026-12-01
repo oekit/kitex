@@ -2,7 +2,7 @@ package kitex
 
 // #93 回归:Kitex 填进 registry.Info.ServiceName 的值与 ServiceInfo.ServiceName
 // 不同源,实测会是空串——sdbridge.ToInstance → registry.InfoFrom 对空名硬报
-// "registry: service name is empty",服务端起来就退。nnsRegistry 需在交下来
+// "registry: service name is empty",服务端起来就退。Registry 需在交下来
 // 之前把兜底做完:显式 WithDefaultServiceName → ServiceClient Init 声明的
 // 自身服务名。空名 fail-closed 语义保留。
 
