@@ -4,13 +4,12 @@ import (
 	"context"
 	"errors"
 	"net"
-	"runtime/debug"
 	"sync"
 	"syscall"
 	"time"
 
 	"github.com/cloudwego/kitex/server"
-	"github.com/oekit/concurrency/async"
+	"github.com/oekit/bootstrap"
 	"github.com/oekit/core/lifecycle"
 	"github.com/oekit/logx"
 	ekiterr "github.com/oekit/pkg/errors"
@@ -180,7 +179,14 @@ func WithStopWatchdogBudget(d time.Duration) RunServerOption {
 //	    h := server.New(server.WithHostPorts(":8080"))
 //	    app.AddResource("hertz", func(ctx context.Context) error { return h.Shutdown(ctx) })
 //	    return h.Run()
-//	})
+//	}
+//
+// 外层编排（GoBackground 包装、panic recover→关机、禁用探活→Run 前同步回调、
+// async.GoSafe 探活三分叉、Run 失败→关机、探活超时归一）自 2026-12-01 服务族
+// 审计条目 1 起单源委托 bootstrap.RunServerCore（oekit/bootstrap#334，与
+// hertz.RunServer 共用同一份骨架）；kitex 侧保留领域皮——AddResource 的 Stop
+// 看门狗（#299）、端口归属预检与 RegisterStartHook 就绪门（BeforeProbe 缝）、
+// runDone 退出复核门（ExitBackground 缝）与 probeAndReady 的目标解析/日志。
 func RunServer(app lifecycle.App, name string, svr server.Server, opts ...RunServerOption) {
 	cfg := &runServerConfig{}
 	for _, opt := range opts {
@@ -193,97 +199,67 @@ func RunServer(app lifecycle.App, name string, svr server.Server, opts ...RunSer
 	app.AddResource(name, func(ctx context.Context) error {
 		return stopWithWatchdog(name, svr, ctx, cfg.stopWatchdogBudget)
 	})
-	app.GoBackground(name+"-run", func(_ context.Context) {
-		// runDone 在 svr.Run() 返回（启动失败 / 正常退出）后关闭，供探活
-		// 协程做就绪复核（#120，见 probeAndReady）。
-		runDone := make(chan struct{})
-		defer close(runDone)
-		defer func() {
-			if r := recover(); r != nil {
-				srvLog.Error("kitex server start panicked, requesting shutdown",
-					"name", name, "panic", r, "stack", string(debug.Stack()))
-				app.RequestShutdown()
-			}
-		}()
-		if cfg.onReady != nil {
-			if cfg.probeDisabled {
-				// 显式禁用探活（WithReadyProbeTimeout 负数，禁用语义映射
-				// core/lifecycle.ReadyProbe 的 Disabled()，#208）：Run 前同步
-				// 回调——调用方显式选择「回调时端口可能尚未监听」（见
-				// WithReadyProbeTimeout）。
-				srvLog.Info("kitex ready (probe disabled, firing before Run)", "name", name)
-				cfg.onReady(app.Context())
-			} else {
-				if cfg.probeAddr != "" {
-					// 端口归属预检（#38）：探活目标端口若已被**他人**占用，本进程
-					// server 必然绑定失败（kitex 监听失败 → svr.Run() 返回 error →
-					// 按启动失败关机）。此时若继续探活，探活会连上对方的监听器并
-					// 误判就绪 ⇒ onReady 把不属于自己的实例注册到注册中心。故先
-					// 自己绑定一次确认端口空闲（占用则直接按启动失败处理）。
-					// 无探活目标（probeAddr == ""）不做预检：ReadyProbe 对空
-					// addr 不发 dial，只等 Started 门（#290）。
-					if err := checkProbeAddrFree(app.Context(), cfg.probeAddr); err != nil {
-						srvLog.Error("kitex ready probe target busy, requesting shutdown",
-							"name", name, "addr", cfg.probeAddr, logx.ErrKey, err)
-						app.RequestShutdown()
-						return
-					}
-				}
-				// 就绪复核信号（#120；#137 系该 TOCTOU 的重报单，复审确认此修法
-				// 即其建议的第一种——「探活成功后复核 server 状态」：kitex 的
-				// server.Server 接口只有 Run/Stop/RegisterService/
-				// GetServiceInfos，**无 IsRunning 一类的自省 API**，故以双信号
-				// 复核替代）：预检 Close 与 kitex 真正 bind 之间端口仍可能被抢占
-				// （TOCTOU），探活建连成功的可能是**对方**的监听器。
-				//   - probeStarted：server.RegisterStartHook 注册的启动钩子——
-				//     kitex 在 listener 绑定成功、进入 serving **之后**才触发
-				//     （Run 内 svr.Start() 同步建 listener，失败立即走 errCh、
-				//     不触发钩子），作为「已开始服务」的正向门（对称 hertz 的
-				//     「只在 engine running 之后才探活」）；
-				//   - runDone：svr.Run() 返回即关闭（启动失败/退出）。
-				// ⚠️ RegisterStartHook 是 kitex 进程级钩子：单 kitex server 进程
-				// 内语义严格（钩子触发 ⇒ 本 server 已绑定成功，端口不可能同时
-				// 被他人持有）；一进程多 kitex server 时钩子可能由**其他** server
-				// 的启动触发，探活后置的 runDone 复核仍会把误判窗口压缩到 bind
-				// 失败返回的同量级，但无法完全消除——多 server 进程建议由调用方
-				// 自建 listener 传 server.WithListener（端口归属天然无竞态）。
-				probeStarted := make(chan struct{})
-				var startOnce sync.Once
-				server.RegisterStartHook(func() {
-					startOnce.Do(func() { close(probeStarted) })
-				})
-				// 探活必须与 svr.Run() **并发**（#38）：监听端口是在 svr.Run()
-				// 内部才绑定的，先探活后启动必然 connection refused ⇒ 探活必超时
-				// ⇒ svr.Run() 根本不会被调用 ⇒ server 从不监听（对称 hertz #43）。
-				// 探活协程只负责「探活 + 回调 onReady + 探活失败则按启动失败关机」，
-				// svr.Run() 仍在本 goroutine 内跑（其 panic 由上面的 recover 兜住）。
-				probeCtx, cancelProbe := context.WithCancel(app.Context())
-				defer cancelProbe()
-				async.GoSafe(func() {
-					err := probeAndReady(probeCtx, app, name, cfg, probeStarted, runDone)
-					if err == nil {
-						return
-					}
-					if errors.Is(err, lifecycle.ErrProbeAborted) {
-						// 正常关停打断探活（#48，哨兵单源 lifecycle.ErrProbeAborted，
-						// #208）：**预期路径，不是探活失败**。只记一条 Info，不请求
-						// 关机——进程正在关停，RequestShutdown 此刻是多余动作
-						// （旧实现此处打 ERROR「ready probe failed, requesting
-						// shutdown」，把关停误报成启动失败 ⇒ 值班误判 + 假告警）。
-						srvLog.Info("kitex ready probe aborted by shutdown", "name", name)
-						return
-					}
-					srvLog.Error("kitex ready probe failed, requesting shutdown",
-						"name", name, logx.ErrKey, err)
+	// 就绪复核信号（#120；#137 系该 TOCTOU 的重报单，复审确认此修法
+	// 即其建议的第一种——「探活成功后复核 server 状态」：kitex 的
+	// server.Server 接口只有 Run/Stop/RegisterService/GetServiceInfos，
+	// **无 IsRunning 一类的自省 API**，故以双信号复核替代）：预检 Close 与
+	// kitex 真正 bind 之间端口仍可能被抢占（TOCTOU），探活建连成功的可能是
+	// **对方**的监听器。
+	//   - probeStarted：server.RegisterStartHook 注册的启动钩子——kitex 在
+	//     listener 绑定成功、进入 serving **之后**才触发（Run 内 svr.Start()
+	//     同步建 listener，失败立即走 errCh、不触发钩子），作为「已开始服务」
+	//     的正向门（对称 hertz 的「只在 engine running 之后才探活」）；
+	//   - runDone：svr.Run() 返回即关闭（启动失败/退出）。
+	// ⚠️ RegisterStartHook 是 kitex 进程级钩子：单 kitex server 进程
+	// 内语义严格（钩子触发 ⇒ 本 server 已绑定成功，端口不可能同时
+	// 被他人持有）；一进程多 kitex server 时钩子可能由**其他** server
+	// 的启动触发，探活后置的 runDone 复核仍会把误判窗口压缩到 bind
+	// 失败返回的同量级，但无法完全消除——多 server 进程建议由调用方
+	// 自建 listener 传 server.WithListener（端口归属天然无竞态）。
+	//
+	// 两信号的接线经骨架的领域缝：probeStarted 在 BeforeProbe（探活协程 spawn
+	// 前、同一后台 goroutine 内，happens-before 经 GoSafe spawn 建立并传入
+	// Probe 闭包）、runDone 在 ExitBackground（recover→RequestShutdown 之后
+	// 才 close，与收编前 `defer close(runDone)` 的 LIFO 位次逐字一致）。
+	runDone := make(chan struct{})
+	var probeStarted chan struct{}
+	bootstrap.RunServerCore(app, bootstrap.ServerRunSpec{
+		Component:        "kitex",
+		Name:             name,
+		Log:              srvLog,
+		OnReady:          cfg.onReady,
+		ProbeDisabled:    cfg.probeDisabled,
+		ProbeTimeout:     cfg.probeTimeout,
+		ProbeDisabledMsg: "kitex ready (probe disabled, firing before Run)",
+		Probe: func(ctx context.Context, probeTimeout time.Duration) error {
+			return probeAndReady(ctx, app, name, cfg, probeStarted, runDone, probeTimeout)
+		},
+		BeforeProbe: func(ctx context.Context) bool {
+			if cfg.probeAddr != "" {
+				// 端口归属预检（#38）：探活目标端口若已被**他人**占用，本进程
+				// server 必然绑定失败（kitex 监听失败 → svr.Run() 返回 error →
+				// 按启动失败关机）。此时若继续探活，探活会连上对方的监听器并
+				// 误判就绪 ⇒ onReady 把不属于自己的实例注册到注册中心。故先
+				// 自己绑定一次确认端口空闲（占用则直接按启动失败处理）。
+				// 无探活目标（probeAddr == ""）不做预检：ReadyProbe 对空
+				// addr 不发 dial，只等 Started 门（#290）。
+				if err := checkProbeAddrFree(ctx, cfg.probeAddr); err != nil {
+					srvLog.Error("kitex ready probe target busy, requesting shutdown",
+						"name", name, "addr", cfg.probeAddr, logx.ErrKey, err)
 					app.RequestShutdown()
-				})
+					return false
+				}
 			}
-		}
-		if err := svr.Run(); err != nil {
-			srvLog.Error("kitex server stopped with error, requesting shutdown",
-				"name", name, logx.ErrKey, err)
-			app.RequestShutdown()
-		}
+			started := make(chan struct{})
+			var startOnce sync.Once
+			server.RegisterStartHook(func() {
+				startOnce.Do(func() { close(started) })
+			})
+			probeStarted = started
+			return true
+		},
+		ExitBackground: func() { close(runDone) },
+		Run:            svr.Run,
 	})
 }
 
@@ -371,13 +347,14 @@ func checkProbeAddrFree(ctx context.Context, addr string) error {
 // 路径**）⇒ Run 返回哨兵 lifecycle.ErrProbeAborted；调用方据此只记 Info，
 // 不请求关机。旧实现把关停记成 ERROR「ready probe failed」并再次
 // app.RequestShutdown() ⇒ 值班的人会误以为服务启动失败。
-func probeAndReady(ctx context.Context, app lifecycle.App, name string, cfg *runServerConfig, started, runDone <-chan struct{}) error {
-	// 时序与禁用语义单源（#208）：cfg.probeTimeout 零值经 ReadyProbe 取
-	// DefaultProbeTimeout=5s（本地副本 defaultReadyProbeTimeout 已删除）；
-	// WithReadyProbeTimeout 负数在 RunServer 已路由到 svr.Run() 前的同步回调
-	// 路径，正常走不到这里——即便误入，ReadyProbe.Disabled() 语义下 Run 不发
-	// 任何 dial、返回 ErrProbeDisabled，按启动失败 fail-closed。
-	probe := lifecycle.NewReadyProbe(lifecycle.WithProbeTimeout(cfg.probeTimeout))
+//
+// probeTimeout 由 bootstrap.RunServerCore 归一后下发（0/缺省 →
+// lifecycle.DefaultProbeTimeout=5s，归一单源随外层编排收编进骨架，kitex 侧
+// 依赖 ReadyProbe 自归一的平行口径退役）；负数不会走到这里（WithReadyProbeTimeout
+// 负数路由到骨架的禁用分支）——即便误入，ReadyProbe.Disabled() 语义下 Run 不发
+// 任何 dial、返回 ErrProbeDisabled，按启动失败 fail-closed。
+func probeAndReady(ctx context.Context, app lifecycle.App, name string, cfg *runServerConfig, started, runDone <-chan struct{}, probeTimeout time.Duration) error {
+	probe := lifecycle.NewReadyProbe(lifecycle.WithProbeTimeout(probeTimeout))
 	return probe.Run(ctx, lifecycle.ProbeRequest{
 		Target: func(context.Context) (string, string) { return "tcp", cfg.probeAddr },
 		// started 为正向就绪门（nil 时 Run 跳过等门直接 dial，与旧实现的
