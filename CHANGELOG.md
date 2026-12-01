@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.10.5] — 2026-12-01
+
+- refactor(bootstrap): RunServer 编排收编 bootstrap.RunServerCore 单源（服务族审计条目 1，oekit/bootstrap#334，kitex#375）——GoBackground/recover→关机/禁用探活同步回调/探活三分叉/超时归一编排 ~55 行平行退役（本仓净 -29 行）；领域皮（端口归属预检 #38/RegisterStartHook 就绪门 #120/#137/Stop 看门狗 #299 经 BeforeProbe/ExitBackground 缝接线）原样留仓；公开 Option 面签名零变化。bootstrap 地板随迁 v0.9.0
+
 ## [v0.10.4] — 2026-11-30
 
 - refactor(nns): registry 胶水薄壳化——配置面/兜底链/预算化(反)注册下沉单源 github.com/oekit/nns/registry（治理审计「nns registry 下沉」，oekit#262 台账项，nns#296 随 v0.13.0 首发）——WithDefaultWeight/WithDefaultServiceName/WithRegisterTimeout/WithDeregisterTimeout 四选项与 resolveServiceName 三级兜底链、mock 门控、预算化 (反)注册骨架全部下沉；本仓 nns/kitex/registry.go 保留 Kitex 特化薄壳（kregistry.Registry 接口满足、*kregistry.Info 转换）。行为面：错误/panic 前缀统一为 "nns registry: ..."（原 "nns-kitex registry: "，调用方不应解析文案）；mock 门控、三级兜底、3s 缺省预算、权重 10 缺省逐字保持。公开签名不变（NewRegistry 仍返回 kregistry.Registry），零迁移成本。同波 nns 地板 v0.12.0→v0.13.0 + 新增 nns/nacos v0.1.0（facade_integration_test.go 的 nnsnacos.New 消费面，nns#289）。关联问题单：oekit#262。
