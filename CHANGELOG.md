@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [nacosgov/v0.2.0] — 2026-12-02
+
+- refactor(nacosgov)!: ClientSuite.Close 收敛 Close(ctx) 契约（kitex#390，2026-12-01 审计 R1 生命周期签名违规；BREAKING——调用方 suite.Close() → suite.Close(ctx)，编译期暴露；ctx 语义：OrBackground 兜底 + 取消预检，内部 closer 链同步内存面不下传）+ 补齐本版版本节——上一个已发布 tag（nacosgov/v0.1.0）的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上（Nacos 治理族整仓下沉嵌套模块首发随 kitex#376/#387）；依赖地板随 align 追平 pkg v0.68.2 + registry/nacos v0.3.2；.github/dependabot.yml 补 /nacosgov 登记（并修复 kitexotel 条目被 YAML 重复键静默覆盖的真 bug——kitexotel 此前从未被登记）
+
 ## [v0.11.0] — 2026-12-02
 
 - **BREAKING**（refactor）：Nacos 治理族整仓下沉嵌套模块 `github.com/oekit/kitex/nacosgov`（2026-12-01 审计 R3 架构面，kitex#376，kitex#387；nacosgov/v0.1.0 同 train）——GovernanceConfig/NewGovernanceConfig/NewClientSuite/NewServerSuite/SubscriptionState/WithGovernanceRetryBackoff 等全族 import 路径 `github.com/oekit/kitex` → `github.com/oekit/kitex/nacosgov`（导出符号与签名零改动，机械改 import 即完成迁移）。动机：治理族是根模块唯一的 nacos-sdk 依赖面，全矩阵零外部生产消费方（grep 核实）——下沉后根 go.mod 摘 nacos-sdk-go/v2 + registry/nacos + registry/nacosimpl + nns/nacos（-40 行 require，nacos 全家桶 29 个 alibaba/aliyun 传递依赖全清），`go list -deps .` nacos 零命中。nns/kitex facade 集成测试改走 nns 根包 mock 门面（同一入口零三方依赖）。** BREAKING 迁移：`import "github.com/oekit/kitex"` → `import "github.com/oekit/kitex/nacosgov"`（其余不变）
