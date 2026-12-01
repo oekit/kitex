@@ -15,7 +15,9 @@
 //     v0.11.0 起（kitex#376）本包不再持有该能力：nacos-sdk-go 是 60+ 第三方模块的
 //     重依赖，留在根模块会把不接 Nacos 的下游整体拖下水（与 kitexotel/istio 的
 //     thrift 抬升隔离同款纪律）。订阅失败可经 nacosgov.GovernanceConfig 的
-//     SubscriptionStates / Degraded 查询，后台按指数退避自动重连（#315）。
+//     SubscriptionStates / Degraded 查询，后台按指数退避自动重连（#315）；
+//     优雅关停经 nacosgov.RunWithGovernance 一行接线进宿主生命周期
+//     （gov/suite 的 Close 不再只存在于文档——位次推导见其 godoc）。
 //   - 启动辅助：与 ekit [bootstrap.App] 集成的生命周期管理（见 [RunServer]）。
 //
 // # 快速开始
@@ -33,6 +35,9 @@
 //	svr := echo.NewServer(new(Impl),
 //	    server.WithSuite(nacosgov.NewServerSuite("echo", gov)),
 //	)
+//	//    治理组件优雅关停接线（bootstrap.App 宿主；须先于 RunServer 调用，
+//	//    详见 nacosgov.RunWithGovernance 的位次推导与反例节）：
+//	//    nacosgov.RunWithGovernance(app, gov, clientSuite)
 //
 // # 优雅退出最佳实践（对照官方 best practice 文档）
 //

@@ -81,6 +81,9 @@ type GovernanceConfig struct {
 	cancelSubs context.CancelFunc
 	closed     bool
 	closeOnce  sync.Once
+	// lifecycleWired 是 RunWithGovernance 的接线幂等闸（CAS）：AddResource
+	// 无去重，重复 Run 不双注册的责任在本包。
+	lifecycleWired atomic.Bool
 }
 
 // subscriptionState 是单个 dataID 的订阅运行时状态（g.mu 保护）。

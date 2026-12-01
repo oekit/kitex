@@ -3,6 +3,7 @@ package nacosgov
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 
 	"github.com/cloudwego/kitex/client"
 	klimiter "github.com/cloudwego/kitex/pkg/limiter"
@@ -21,6 +22,13 @@ type ClientSuite struct {
 
 	closeOnce sync.Once
 	closeErr  error
+
+	// serverSvc 是构造时的下游服务名，仅作关停资源日志标签（见
+	// closerResourceName）。
+	serverSvc string
+	// lifecycleWired 是 [RunWithGovernance] 的接线幂等闸（CAS）：AddResource
+	// 无去重，重复 Run 不双注册的责任在本包。
+	lifecycleWired atomic.Bool
 }
 
 var _ client.Suite = (*ClientSuite)(nil)
@@ -165,7 +173,7 @@ func NewClientSuite(clientService, serverService string, gov *GovernanceConfig, 
 		}
 	}
 
-	return &ClientSuite{opts: clientOpts, closers: closers}
+	return &ClientSuite{opts: clientOpts, closers: closers, serverSvc: serverService}
 }
 
 // ServerSuiteOption 是 [NewServerSuite] 的配置选项函数类型。
