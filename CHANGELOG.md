@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.11.1] — 2026-12-04
+
+- refactor(registry): 直连孪生薄壳化——RegisterCore 下探收敛 nns 单源（#397，第七轮审计 Lane3 中#4；执行面 -15 行/仓、选项零 breaking）+ nacosgov.RunWithGovernance 生命周期接线（#399）+ kitexprom asRegistry 构造期 fail-fast + dependabot 补登 nacosgov（#396）；随车 bootstrap 地板 v0.9.1
+
 ## [nacosgov/v0.2.0] — 2026-12-02
 
 - refactor(nacosgov)!: ClientSuite.Close 收敛 Close(ctx) 契约（kitex#390，2026-12-01 审计 R1 生命周期签名违规；BREAKING——调用方 suite.Close() → suite.Close(ctx)，编译期暴露；ctx 语义：OrBackground 兜底 + 取消预检，内部 closer 链同步内存面不下传）+ 补齐本版版本节——上一个已发布 tag（nacosgov/v0.1.0）的 CHANGELOG 快照缺本版段（tag 快照不可变，#234 门禁勘误），本版补上（Nacos 治理族整仓下沉嵌套模块首发随 kitex#376/#387）；依赖地板随 align 追平 pkg v0.68.2 + registry/nacos v0.3.2；.github/dependabot.yml 补 /nacosgov 登记（并修复 kitexotel 条目被 YAML 重复键静默覆盖的真 bug——kitexotel 此前从未被登记）
