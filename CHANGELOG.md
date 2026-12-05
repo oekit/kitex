@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [nacosgov/v0.2.1] — 2026-12-05
+
+- feat(nacosgov): RunWithGovernance 生命周期接线——治理族 Close 够得着关停序列（第七轮审计 Lane-3#5，#399）；此前 App.Close 不经过 nacosgov 治理面，Watch/句柄只在进程退出时被动回收。
+
 ## [cmd/thrift2openapi/v0.1.1] — 2026-12-05
 
 - feat(thrift2openapi): -envelope-fields 包络定制 / -error-responses 错误响应模板 / -extra-routes 补录表（#281、#288）；布尔注解 bare 形态按存在即真兜底（#223）；fmt.Errorf→errors 三形态对位替换（#520 波）。纯 CLI 工具（package main），无库消费面。
