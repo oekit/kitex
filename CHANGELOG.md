@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [cmd/thrift2openapi/v0.1.1] — 2026-12-05
+
+- feat(thrift2openapi): -envelope-fields 包络定制 / -error-responses 错误响应模板 / -extra-routes 补录表（#281、#288）；布尔注解 bare 形态按存在即真兜底（#223）；fmt.Errorf→errors 三形态对位替换（#520 波）。纯 CLI 工具（package main），无库消费面。
+
 ## [v0.11.1] — 2026-12-04
 
 - refactor(registry): 直连孪生薄壳化——RegisterCore 下探收敛 nns 单源（#397，第七轮审计 Lane3 中#4；执行面 -15 行/仓、选项零 breaking）+ nacosgov.RunWithGovernance 生命周期接线（#399）+ kitexprom asRegistry 构造期 fail-fast + dependabot 补登 nacosgov（#396）；随车 bootstrap 地板 v0.9.1
