@@ -191,8 +191,8 @@ github.com/niemeyer/pretty v0.0.0-20200227124842-a10e7caefd8e/go.mod h1:zD1mROLA
 github.com/nishanths/predeclared v0.0.0-20200524104333-86fad755b4d3/go.mod h1:nt3d53pc1VYcphSCIaYAJtnPYnr3Zyn8fMq2wvPGPso=
 github.com/oekit/concurrency v0.43.0 h1:G2Ykk0hNIJJ1tJuRfodJTxbUiBZff04U547aPlQyHMk=
 github.com/oekit/concurrency v0.43.0/go.mod h1:Celx27Mn+7qNCV+wkt6c135qVQNNNDXagpAP8pad4/w=
-github.com/oekit/core v0.21.1 h1:u0rzmJYxBPJOQcHPkCZbXkrCwDYSOU5pvbcFv4RZ4PY=
-github.com/oekit/core v0.21.1/go.mod h1:iZ3DukXcPHT1PU4ZP7gmOLLKVEEISum69n1CLyd5vK0=
+github.com/oekit/core v0.22.0 h1:OHaCix/WGLTOiLlsjlzqDbQUc4mj0jA5qkKjD/+bRV8=
+github.com/oekit/core v0.22.0/go.mod h1:iZ3DukXcPHT1PU4ZP7gmOLLKVEEISum69n1CLyd5vK0=
 github.com/oekit/logx v0.14.0 h1:zh89R4SPLFLQOeyyiI2hduQv8QT6DKNYchynzOfDxuQ=
 github.com/oekit/logx v0.14.0/go.mod h1:aIxiaegg9jzyvXhGXNcjq7ljAdVC2ERUCHqGN+thui0=
 github.com/oekit/metrics v0.4.3 h1:DVrZ4tf6FP0bGu1ujIZq0jolI4pGTtHsTfC7WvEOesk=

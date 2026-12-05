@@ -16,7 +16,7 @@ require (
 	github.com/cloudwego/kitex v0.16.4
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6
 	github.com/oekit/concurrency v0.43.0
-	github.com/oekit/core v0.21.1
+	github.com/oekit/core v0.22.0
 	github.com/oekit/logx v0.14.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/pkg v0.69.0
