@@ -10,11 +10,11 @@ require (
 	github.com/kitex-contrib/resolver-dns v0.1.0
 	github.com/oekit/bootstrap v0.9.1
 	github.com/oekit/concurrency v0.43.0
-	github.com/oekit/core v0.21.0
+	github.com/oekit/core v0.21.1
 	github.com/oekit/logx v0.14.0
 	github.com/oekit/metrics v0.4.3
 	github.com/oekit/nns v0.14.0
-	github.com/oekit/registry v0.11.1
+	github.com/oekit/registry v0.11.2
 	github.com/oekit/tracing v0.5.1
 	github.com/prometheus/client_golang v1.25.0
 )
