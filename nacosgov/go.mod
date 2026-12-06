@@ -19,7 +19,7 @@ require (
 	github.com/oekit/core v0.22.0
 	github.com/oekit/logx v0.15.0
 	github.com/oekit/metrics v0.4.3
-	github.com/oekit/pkg v0.70.1
+	github.com/oekit/pkg v0.71.0
 	github.com/oekit/registry/nacos v0.4.0
 	github.com/prometheus/client_golang v1.25.0
 )
