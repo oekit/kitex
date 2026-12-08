@@ -33,13 +33,33 @@ go get github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel@la
 go get github.com/oekit/kitex/istio@latest                                           # xDS 动态熔断
 ```
 
-> ⚠️ **嵌套模块版本与根模块锁步**（v0.7.0 起，#44）：`kitexotel` 与 `istio` 的版本号
-> 与根模块同号（根 v0.7.0 ⇒ 嵌套 v0.7.0）。原因：嵌套模块的版本号若撞上根模块
-> **改名前**（旧模块路径，原文见 #44）的历史版本号（v0.1.0–v0.4.0），
-> Go 解析嵌套模块路径时会按同一版本号探测父模块前缀候选，命中代理上仍缓存旧
-> 模块路径的 `.mod` 条目即**硬失败**（`module declares its path as ... but was
-> required as ...`）⇒ 消费方首次 `go get` 间歇性失败。
-> ⇒ **请用 v0.7.0（或更新的同号版本）**，不要用早期的 v0.1.0。
+> ⚠️ **嵌套模块独立按需发版**（v0.7.0 起拆出，#44/#425）：各嵌套模块**不再与根
+> 模块锁步同号**，各自按需独立发版（如根 `v0.11.2`、
+> `observability/tracing/instrumentation/kitexotel v0.7.18`、`istio v0.7.0`、
+> `nacosgov v0.2.1`）。历史背景：嵌套模块的版本号若撞上根模块**改名前**（旧模
+> 块路径，原文见 #44）的历史版本号（v0.1.0–v0.4.0），Go 解析嵌套模块路径时会
+> 按同一版本号探测父模块前缀候选，命中代理上仍缓存旧模块路径的 `.mod` 条目即
+> **硬失败**（`module declares its path as ... but was required as ...`）⇒ 消
+> 费方首次 `go get` 间歇性失败。
+> ⇒ **各嵌套模块请用其 v0.7.0（或更新的已发布版本）**，不要用早期的 v0.1.0；
+> 具体最新版本以各模块 tag（如 `nacosgov/v0.2.1`、
+> `observability/tracing/instrumentation/kitexotel/v0.7.18`）为准。
+
+## 业务元信息透传（kitexmeta）
+
+`kitexmeta.WithMetaKeyExtractors` 允许业务自定义 extractor，把 trace_id /
+用户身份 / 空间码等注入 metainfo 持久桶并跨 RPC 透传。两条**硬契约**（#425）：
+
+1. **持久桶键全链路大小写敏感**：metainfo 的持久桶是逐字节区分大小写的排序
+   切片二分查找，TTHeader 原样传键——服务 A 写 `X-User-Id`、服务 B 读
+   `x-user-id` ⇒ 元数据**静默断链**（链路上无任何错误）。建议统一小写键名
+   （本包自持的 `x-trace-id` 两侧常量一致无此问题；业务自定义键
+   `x-user-id` / `x-space-code` 等请沿用小写）。
+2. **自定义 extractor 返回空键/空值时注入是静默 no-op**：上游
+   `metainfo.WithPersistentValue` 对空键或空值直接不写——注入无声失败、
+   中间件层零信号（症状是「下游偶尔拿不到用户身份」，极难归因）。本包对这种
+   形态**按每个 extractor 一次性 Warn** 提示（`sync.Once` 去重，空值是
+   「用户未登录」类每请求常态，逐次告警会刷屏）并跳过注入。
 
 ## 快速使用
 
