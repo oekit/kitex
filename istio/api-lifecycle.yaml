@@ -1,0 +1,26 @@
+# kitex/istio API 生命周期清单（嵌套模块）
+#
+# 口径单源见 oekit/matrix-tools/docs/api-lifecycle-guide.md
+# （三档分级、breaking 定义、since 复算公式、嵌套模块边界与 symbols remove 纪律）。
+#
+# 本模块是**独立模块**（module github.com/oekit/kitex/istio，自带 go.mod 与
+# istio/vX.Y.Z tag 线），因此**独立成册**：父模块 kitex 的 api-lifecycle.yaml
+# 不登记本模块的包。清单必须覆盖本模块全部生产包（新增包不登记 = 门禁红），
+# 包注释的「// 生命周期: <级别>」标记必须与本清单 level 一致且恰好一处。
+#
+# since 依据（口径书第二节公式，按**本模块版本线** istio/vX.Y.Z 复算）：
+# 嵌套线首版 istio/v0.1.0（2026-10-24，随父模块 v0.7.0 同 train 自根模块子包
+# 拆出，import 路径不变）；v0.7.0 为与根模块锁步发布（修 #44 嵌套模块版本号
+# 探测踩父模块历史脏版本问题，零代码变化），嵌套线上零已公告 breaking
+# ⇒ since = v0.1.0。
+
+version: 1
+
+packages:
+  - pkg: .
+    level: Experimental
+    since: v0.1.0
+    reason: Kitex xDS / Proxyless / Istio 集成桥接（InitXDS/NewXDSClientOption，对接 kitex-contrib/xds v0.4.2，Proxyless 模式从 istiod 拉路由/限流/熔断配置）。实测外部生产消费方 0 个仓（生产与测试 import 均为零，仅 oekit BOM 元数据登记）——xDS 接入依赖服务网格环境，当前矩阵内无接手方。嵌套线自 istio/v0.1.0 首发以来导出面零变化（v0.7.0 仅锁步版本号修复解析问题）⇒ 按「生产消费方为零默认 Experimental」定级，承诺自嵌套线首版 v0.1.0 起；待首个网格环境下游接手后再评估晋升。
+
+# 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
+symbols:

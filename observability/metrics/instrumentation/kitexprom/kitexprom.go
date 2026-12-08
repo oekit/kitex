@@ -23,6 +23,7 @@
 // kitex.WithMetrics 服务级 retry_attempts_total 可交叉定位方法级重试热点。
 //
 // 官方仓库：https://github.com/kitex-contrib/monitor-prometheus
+// 生命周期: Experimental
 package kitexprom
 
 import (

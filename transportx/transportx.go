@@ -30,6 +30,8 @@
 //     回传；客户端需在发起调用前 metainfo.WithBackwardValues(ctx) 标记接收，
 //     再用 metainfo.RecvBackwardValue 读取。backward 是「键 → 单值」map，
 //     Add/Del 无法完整表达多值与删除（见 replyHeader 方法注释）。
+//
+// 生命周期: Experimental
 package transportx
 
 import (

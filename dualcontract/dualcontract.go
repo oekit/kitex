@@ -34,6 +34,7 @@
 // （常量 IdempotencyKeyHeader），RPC 侧以 thrift 字段 idempotency_key 携带
 // （Go 侧 IdempotencyKey，常量 IdempotencyKeyField）；同一业务方法两侧
 // 能力必须同时存在或同时不存在。
+// 生命周期: Experimental
 package dualcontract
 
 import (

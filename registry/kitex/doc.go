@@ -25,4 +25,6 @@
 //	cli, _ := echo.NewClient("target-service",
 //	    client.WithResolver(kitex.NewResolver(disc)),
 //	)
+//
+// 生命周期: Stable
 package kitex

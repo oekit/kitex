@@ -25,6 +25,8 @@
 //   - xds 是 kitex 专属(对 hertz 没用,hertz 用 hertz-contrib/mesh 适配
 //     istio,本仓库暂不桥接)
 //   - Init 幂等:多次调用安全(实际只第一次生效,后续返回 nil)
+//
+// 生命周期: Experimental
 package istio
 
 import (
