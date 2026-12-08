@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [observability/tracing/instrumentation/kitexotel/v0.7.18] — 2026-12-08
+
+- build(kitexotel): 父模块地板对齐 kitex v0.11.2
+
 ## [v0.11.2] — 2026-12-08
 
 - fix(kitexmeta): 自定义 extractor 空键/空值注入补一次性 Warn 与键大小写敏感契约入文档（#425）
