@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.11.2] — 2026-12-08
+
+- fix(kitexmeta): 自定义 extractor 空键/空值注入补一次性 Warn 与键大小写敏感契约入文档（#425）
+
 ## [nacosgov/v0.2.1] — 2026-12-05
 
 - feat(nacosgov): RunWithGovernance 生命周期接线——治理族 Close 够得着关停序列（第七轮审计 Lane-3#5，#399）；此前 App.Close 不经过 nacosgov 治理面，Watch/句柄只在进程退出时被动回收。
