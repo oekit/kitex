@@ -15,6 +15,8 @@
 //   - https://www.cloudwego.io/zh/docs/kitex/tutorials/framework-exten/transmeta/
 //   - kitex/pkg/transmeta 公开 API: MetainfoClientHandler / MetainfoServerHandler
 //   - github.com/bytedance/gopkg/cloud/metainfo 公共 API: WithPersistentValue(全链路透传)
+//
+// 生命周期: Experimental
 package kitexmeta
 
 import (

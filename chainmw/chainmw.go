@@ -40,6 +40,8 @@
 // 用法：
 //
 //	svr := server.New(server.WithMiddleware(chainmw.ToKitex(chain.Recovery())))
+//
+// 生命周期: Experimental
 package chainmw
 
 import (

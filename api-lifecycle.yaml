@@ -1,0 +1,90 @@
+# kitex API 生命周期清单（根模块）
+#
+# 口径单源见 oekit/matrix-tools/docs/api-lifecycle-guide.md
+# （三档分级、breaking 定义、since 复算公式、嵌套模块边界与 symbols remove 纪律）。
+#
+# 双面设计（口径与 pkg / logx / registry 的 api-lifecycle.yaml 同源，但**独立成册**）：
+# 本文件既是「声明面」（每个生产包的稳定性分级 + 定级理由，供消费方与 AI 对齐），
+# 也是「可执行面」（由 matrix-tools 的门禁脚本逐条校验，违反即红）：
+#   1. 清单里登记的每个包，其 package doc 的「// 生命周期: <级别>」标记必须与本清单
+#      level 一致且恰好一处；
+#   2. 清单必须覆盖本模块全部生产包（新增包不登记 = 门禁红）——含 internal/
+#      生产 .go 包（口径书口径：每个含生产 .go 文件的目录都算）；
+#   3. Deprecated 条目必须给 replacement 且该符号真实存在。
+#
+# ★ 嵌套模块 **不在本清单里**（各有自己的 go.mod / module 路径 / tag 线 ⇒ 独立
+#   模块独立成册，各自目录下有自己的 api-lifecycle.yaml）：
+#   - nacosgov/（nacosgov/vX.Y.Z 线）
+#   - istio/（istio/vX.Y.Z 线）
+#   - observability/tracing/instrumentation/kitexotel/（同名前缀 tag 线）
+#   - cmd/thrift2openapi/（cmd/thrift2openapi/vX.Y.Z 线）——**纯 CLI 工具模块**：
+#     全部文件均为 package main，无生产库包。门禁 discover_packages 对该目录
+#     返回 {"."}（含生产 .go 即纳入），但本仓 CI 只对「已建册模块」跑门禁
+#     （根 + 3 个库嵌套模块），不为纯命令模块立兼容承诺（无库消费面可承诺）；
+#     父模块门禁在嵌套 go.mod 边界自动截断，不会越界登记它的包。
+#
+# 「实测消费方」的口径（可复算）：候选集 = oekit 工作区（矩阵各仓的公共父目录）
+# 里除 kitex 自身外的全部 git 仓，逐仓扫 HEAD 源码里 github.com/oekit/kitex
+# 及其子包的 import（生产 import 与 _test.go 分列；oekit BOM 仓 matrix.go 的
+# 元数据字符串不算 import）⇒ 计数单位 = 消费方仓数 + import 文件数。
+#
+# since 依据（口径书第二节公式：最后一次已公告 breaking 的下一已发布版本；
+# 从未 breaking 则取包首次落地的已发布版本；根模块按顶层 vX.Y.Z 线）：
+# 根模块已公告 breaking：v0.6.0（主包提升至模块根）、v0.7.0（kitexotel/istio 拆
+# 嵌套模块 + 根包 tracing suite 迁出）、v0.7.19/v0.8.0（#209 裸 Option →
+# DualContractOption 改名随 v0.7.19 tag 首发上代理；v0.8.0 删 NewLogger 别名 +
+# 熔断指标迁类型化入口）、v0.11.0（Nacos 治理族下沉嵌套模块）。
+
+version: 1
+
+packages:
+  # ── Stable（2 个）：有真实生产下游 + 判据面已定型 ──
+  - pkg: .
+    level: Stable
+    since: v0.11.1
+    reason: 根包 = Kitex server/client 一站式集成（RunServer/WithOnReady/WithReadyAddr 就绪门、NewServer/NewClient、WithBizErrorBridge 异常桥、panic 中间件、治理模板装配、DNS 备用 resolver）。实测消费方 1 个仓：生产 1 个 import 文件（kitex-examples server/main.go）+ oekit BOM 快照登记；nns/kitex facade 集成面与本包 contract 同源。历史 breaking 密集但均已公告收口：v0.6.0 主包提升至模块根、v0.7.0 tracing suite 迁嵌套模块、v0.8.0 删 NewLogger 别名（迁 logx/kitexlog）+ 熔断指标迁类型化入口、v0.11.0 Nacos 治理族下沉 nacosgov 嵌套模块；v0.11.0 后导出面零变化（v0.11.1 registry 薄壳化「选项零 breaking」、v0.11.2 kitexmeta 修复）⇒ 承诺自最后 breaking 的下一发布版 v0.11.1 起。
+  - pkg: registry/kitex
+    level: Stable
+    since: v0.1.0
+    reason: ekit registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver，kregistry.Registry 接口满足 + *kregistry.Info 转换）。实测消费方 1 个仓：生产 2 个 import 文件（kitex-examples）——kitex-examples 的 Nacos 接线直接以本包为契约。自 v0.1.0 拆分首发以来导出面零已公告 breaking：v0.8.5 注册预算/权重兜底接 sdbridge 单源（additive）、#212 预算补齐（additive）、v0.11.1 直连孪生薄壳化（CHANGELOG 明示「选项零 breaking」）⇒ 有真实生产下游且判据面已定型，承诺自首次落地版 v0.1.0 起。
+
+  # ── Experimental（9 个）：零外部生产下游 / internal 部件，不承诺兼容 ──
+  - pkg: chainmw
+    level: Experimental
+    since: v0.6.0
+    reason: core/chain 中间件栈接入 Kitex（ToKitex 出参回填/错误语义桥 + ServerContext 元数据注入）。实测外部生产消费方 0 个仓；v0.6.0 随主包提升同 train 立包、v0.9.0 ToKitex 自动注入 transport 上下文（additive，ServerContext 转可选覆盖）⇒ 按「生产消费方为零默认 Experimental」定级，承诺自首次落地版 v0.6.0 起。
+  - pkg: dualcontract
+    level: Experimental
+    since: v0.8.0
+    reason: hz/kitex 双传输契约防漂移原语（ShapeOf/DiffShapes/AssertSameShape + 幂等键契约常量）。实测外部生产消费方 0 个仓（octopus 两段管线实证是仓内验证面）。历史 breaking：v0.7.12 立包，#209 裸 Option → DualContractOption 编译期改名（dot-import 与 cloudwego/kitex/client 撞名）已随 v0.7.19 tag 首发上代理收口 ⇒ 承诺自最后 breaking 的下一发布版 v0.8.0 起；接口仍在按双 IDL 实证扩展，零下游保持 Experimental。
+  - pkg: kitexmeta
+    level: Experimental
+    since: v0.6.1
+    reason: kitex transmeta 与 traceid(oekit/tracing) 的元数据透传桥（trace_id/用户身份/空间码经 client transmeta 自动透传）。实测外部生产消费方 0 个仓。v0.6.0 随主包提升迁移至模块根（导入路径 breaking，已公告），此后 v0.11.2 为修复 + 契约文档化（无签名变化）⇒ 承诺自最后 breaking 的下一发布版 v0.6.1 起；零下游保持 Experimental。
+  - pkg: nns/kitex
+    level: Experimental
+    since: v0.1.0
+    reason: NNS 门面到 Kitex 的适配器（NewRegistry 包装 nns/client.ServiceClient：mock 门控/静态实例/实例缓存 + singleflight 防击穿）。实测外部生产消费方 0 个仓（kitex-examples 走 registry/kitex 直连面）。自 v0.1.0 起零已公告 breaking：#212 注册预算（WithRegisterTimeout/WithDeregisterTimeout，additive）、#398 ContextRegistry（additive）、v0.10.4 registry 胶水薄壳化（公开签名不变，错误前缀统一为 "nns registry: ..." 且文档明示调用方不应解析文案）⇒ 承诺自首次落地版 v0.1.0 起；零下游保持 Experimental。
+  - pkg: transportx
+    level: Experimental
+    since: v0.6.0
+    reason: Kitex ctx 到 core/transport 抽象的适配（metainfo 后端 + ctx 盒子指针原地写语义 + ReplyHeader backward 回传）。实测外部生产消费方 0 个仓。v0.6.0 随主包提升同 train 立包；v0.9.0 ReplyHeader 改 metainfo.SendBackwardValue 修复 MetadataPropagate 恒 no-op（行为向文档已声明语义收敛的修复，非 breaking）⇒ 承诺自首次落地版 v0.6.0 起；零下游保持 Experimental。
+  - pkg: observability/metrics/instrumentation/kitexprom
+    level: Experimental
+    since: v0.1.0
+    reason: kitex-contrib/monitor-prometheus 桥接（方法级 RPC 指标进调用方 Registry，禁用插件自带独立 exporter）。实测外部生产消费方 0 个仓；自 v0.1.0 拆分首发以来导出面零已公告 breaking（v0.11.1 asRegistry 构造期 fail-fast 为对齐仓规「构造期非法值 fail-fast」的收敛、#301 文档补单位说明）⇒ 承诺自首次落地版 v0.1.0 起；零下游保持 Experimental。
+  - pkg: internal/e2e
+    level: Experimental
+    since: v0.8.7
+    reason: 本仓（根模块与嵌套模块测试）共用的 kitex e2e 测试基座（startEchoServer 真实 server/client 启动 helper）。internal 约束天然挡住外部引用（外部消费方恒为 0）；v0.8.7 收编自测试文件逐字副本（#301/#305）⇒ internal 部件按口径书定级 Experimental，承诺自首次落地版 v0.8.7 起。
+  - pkg: internal/e2e/kitex_gen/kitex/echo
+    level: Experimental
+    since: v0.1.0
+    reason: Kitex 代码生成器产出的 echo IDL 生成代码（e2e 测试基座自用）。internal 约束挡住外部引用（外部消费方恒为 0）；内容随生成器重生成，不承诺任何兼容 ⇒ internal + 生成代码定级 Experimental，承诺自首次落地版 v0.1.0 起。
+  - pkg: internal/e2e/kitex_gen/kitex/echo/echoservice
+    level: Experimental
+    since: v0.1.0
+    reason: Kitex 代码生成器产出的 echoservice 服务桩生成代码（e2e 测试基座自用）。internal 约束挡住外部引用（外部消费方恒为 0）；内容随生成器重生成，不承诺任何兼容 ⇒ internal + 生成代码定级 Experimental，承诺自首次落地版 v0.1.0 起。
+
+# 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
+symbols:

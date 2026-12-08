@@ -72,4 +72,5 @@
 // 与 ekit bootstrap 集成时，bootstrap 的 ShutdownTimeout 是单资源关闭预算；
 // Kitex server.Stop() 使用自身 ExitWaitTime（忽略传入 ctx），两者独立。
 // 保持 ShutdownTimeout > ExitWaitTime 以确保排空不被 bootstrap 兜底截断。
+// 生命周期: Stable
 package kitex

@@ -1,6 +1,7 @@
 // Package e2e 提供本仓（根模块测试与嵌套模块测试）共用的 kitex e2e 测试基座：
 // 真实 server/client 的启动 helper。internal 约束挡住外部引用；嵌套模块
 // （kitexotel 等）import 根模块 internal 路径合法（module 路径前缀同源）。
+// 生命周期: Experimental
 package e2e
 
 import (

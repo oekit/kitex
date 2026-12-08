@@ -1,0 +1,29 @@
+# kitex/observability/tracing/instrumentation/kitexotel API 生命周期清单（嵌套模块）
+#
+# 口径单源见 oekit/matrix-tools/docs/api-lifecycle-guide.md
+# （三档分级、breaking 定义、since 复算公式、嵌套模块边界与 symbols remove 纪律）。
+#
+# 本模块是**独立模块**（module
+# github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel，
+# 自带 go.mod 与同名前缀 tag 线），因此**独立成册**：父模块 kitex 的
+# api-lifecycle.yaml 不登记本模块的包。清单必须覆盖本模块全部生产包（新增包
+# 不登记 = 门禁红），包注释的「// 生命周期: <级别>」标记必须与本清单 level
+# 一致且恰好一处。
+#
+# since 依据（口径书第二节公式，按**本模块版本线**
+# observability/tracing/instrumentation/kitexotel/vX.Y.Z 复算）：
+# 嵌套线首版 v0.1.0（2026-10-24，随父模块 v0.7.0 同 train 自根模块拆出，
+# NewServerTracingSuite/NewClientTracingSuite 同步迁入）；v0.7.0 为与根模块
+# 锁步发布（修 #44 嵌套模块版本号探测踩父模块历史脏版本问题，零代码变化），
+# 嵌套线上零已公告 breaking ⇒ since = v0.1.0。
+
+version: 1
+
+packages:
+  - pkg: .
+    level: Stable
+    since: v0.1.0
+    reason: Kitex 的 OpenTelemetry tracing/metrics 一键接入（NewServerTracingSuite/NewClientTracingSuite + WithXxx 选项族，kitex-contrib/obs-opentelemetry 桥接）。实测消费方 1 个仓：生产 2 个 import 文件（kitex-examples server/client）——示例正典即以本包为可观测接线契约。判据面成熟：suite 形态承自 ekit v0.34.0 拆分前实现，随嵌套线 v0.1.0 首发以来导出面零已公告 breaking（v0.7.0 仅锁步版本号修复、其后各版均为地板对齐/修复/测试对齐；#282 interface{}→any 为零行为等价重构）⇒ 有真实生产下游且判据面已定型，承诺自嵌套线首版 v0.1.0 起。
+
+# 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
+symbols:

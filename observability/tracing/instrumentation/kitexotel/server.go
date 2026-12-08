@@ -13,6 +13,7 @@
 //
 // ekit 命名空间: kitexotel.NewTracingServerOptions() 等价于上面
 // 完整用法,把 WithSuite 包装成 []server.Option,业务 1 行挂载。
+// 生命周期: Stable
 package kitexotel
 
 import (

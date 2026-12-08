@@ -74,4 +74,6 @@
 //  4. 「消费方一行接入」由 RunWithGovernance 本身满足：一行
 //     nacosgov.RunWithGovernance(app, gov, suite)，与
 //     nns.RunWithLifecycle 同形状（lifecycle.App + 组件 + 幂等 closer 注册）。
+//
+// 生命周期: Experimental
 package nacosgov
