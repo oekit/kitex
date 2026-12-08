@@ -19,14 +19,19 @@ package kitexmeta
 
 import (
 	"context"
+	"sync"
 
 	"github.com/bytedance/gopkg/cloud/metainfo"
 	"github.com/cloudwego/kitex/client"
 	"github.com/cloudwego/kitex/pkg/endpoint"
 	"github.com/cloudwego/kitex/pkg/transmeta"
 	"github.com/cloudwego/kitex/transport"
+	"github.com/oekit/logx"
 	"github.com/oekit/tracing/traceid"
 )
+
+// metaLog 懒解析 logger：SDK 基础包禁止 WithService 硬编码 service name。
+var metaLog = logx.Delegating("kitex-meta")
 
 // MetaKeyExtractor 是从 ctx 提取业务 metainfo key-value 的函数。
 // 业务可自定义 extractor 把 ekit traceid / 用户身份 / 空间码
@@ -129,14 +134,45 @@ func PropagateMiddlewareBuilder() endpoint.MiddlewareBuilder {
 //	        ),
 //	    ),
 //	)
+//
+// ⚠️ 两条硬约束（#425）：
+//
+//  1. **键全链路大小写敏感**：metainfo 的持久桶是逐字节区分大小写的排序切片
+//     二分查找，TTHeader 原样传键——服务 A 写 "X-User-Id"、服务 B 读
+//     "x-user-id" ⇒ 元数据**静默断链**（链路上无任何错误）。本包自持的
+//     x-trace-id 两侧常量一致、无此问题，但业务自定义键（x-user-id /
+//     x-space-code 等）把判例交给了手写 extractor ⇒ **建议统一小写**。
+//  2. **空值注入是 no-op**：extractor 返回 ok=true 但键或值为空时，上游
+//     metainfo.WithPersistentValue **静默不写**——注入无声失败、中间件层
+//     零信号（症状是「下游偶尔拿不到用户身份」，极难归因）。本包对这种形态
+//     记一次 Warn（每 extractor 一次，不逐请求刷屏）并跳过注入。
 func WithMetaKeyExtractors(extractors ...MetaKeyExtractor) endpoint.MiddlewareBuilder {
+	// 每个 extractor 一枚 once（#425）：空值注入是**每请求都可能发生**的常态
+	// （用户未登录 ⇒ value 为空），逐次 Warn 会刷屏；每 extractor 只报一次，
+	// 既留信号又不刷屏。
+	onces := make([]sync.Once, len(extractors))
 	return func(ctx context.Context) endpoint.Middleware {
 		return func(next endpoint.Endpoint) endpoint.Endpoint {
 			return func(ctx context.Context, req, resp any) error {
-				for _, extract := range extractors {
-					if k, v, ok := extract(ctx); ok {
-						ctx = metainfo.WithPersistentValue(ctx, k, v)
+				for i, extract := range extractors {
+					k, v, ok := extract(ctx)
+					if !ok {
+						continue
 					}
+					// 空键或空值 ⇒ 上游 metainfo.WithPersistentValue 静默
+					// no-op（len(k)==0 || len(v)==0 直接不写）——注入无声失败、
+					// 中间件层零信号，业务自定义键会静默断链。留一条 Warn
+					// （#425）：这是「装配期就写错了」的信号，不是运行期故障。
+					if k == "" || v == "" {
+						onces[i].Do(func() {
+							metaLog.Warn(
+								"kitexmeta: extractor 返回空键或空值，metainfo 注入是 no-op（该键不会透传到下游）",
+								"extractor_index", i, "key", k, "has_value", v != "",
+							)
+						})
+						continue
+					}
+					ctx = metainfo.WithPersistentValue(ctx, k, v)
 				}
 				return next(ctx, req, resp)
 			}
