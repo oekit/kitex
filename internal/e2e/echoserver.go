@@ -11,6 +11,7 @@ import (
 
 	"github.com/cloudwego/kitex/server"
 
+	"github.com/oekit/concurrency/async"
 	echo "github.com/oekit/kitex/internal/e2e/kitex_gen/kitex/echo"
 	echoservice "github.com/oekit/kitex/internal/e2e/kitex_gen/kitex/echo/echoservice"
 )
@@ -44,14 +45,12 @@ func StartEchoServer(t *testing.T, handler echo.EchoService, opts ...server.Opti
 	)
 	svr := echoservice.NewServer(handler, append(base, opts...)...)
 	runErr := make(chan error, 1)
-	go func() {
-		runErr <- svr.Run()
-	}()
-	go func() {
+	async.GoSafeWithErrChannel(runErr, svr.Run)
+	async.GoSafe(func() {
 		if err := <-runErr; err != nil {
 			t.Errorf("kitex server Run failed: %v", err)
 		}
-	}()
+	})
 	t.Cleanup(func() { _ = svr.Stop() })
 
 	deadline := time.Now().Add(3 * time.Second)

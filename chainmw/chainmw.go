@@ -150,14 +150,23 @@ func operation(kind transport.Kind, service, method string) string {
 //
 // ToKitex 已自动注入（从 rpcinfo 推导 Kind/Operation），本中间件保留为
 // 显式覆盖手段：方法名不再是必填项，仅在需要改写 operation 时使用。
+//
+// endpoint 维度从 rpcinfo 推导真实服务名（"discovery:///<svc>"），与
+// [withServerTransport] 同源——多服务进程不再统一盖上 "kitex" 假名，
+// AccessLog/指标里的 service 维度与实际进程一致；rpcinfo 缺失（单测直调）
+// 时退化为 "discovery:///kitex"，行为与历史版本一致。
 func ServerContext(method string) kitexMiddleware {
 	return func(next kitexEndpoint) kitexEndpoint {
 		return func(ctx context.Context, req, resp any) error {
 			kind := transport.KindGRPC
-			if ri := rpcinfo.GetRPCInfo(ctx); ri != nil {
+			endpoint := "discovery:///kitex"
+			if ri := rpcinfo.GetRPCInfo(ctx); ri != nil && ri.To() != nil {
 				kind = serverKind(ri)
+				if svc := ri.To().ServiceName(); svc != "" {
+					endpoint = "discovery:///" + svc
+				}
 			}
-			return next(transportx.ServerContext(ctx, "discovery:///kitex", method,
+			return next(transportx.ServerContext(ctx, endpoint, method,
 				transportx.WithServerKind(kind)), req, resp)
 		}
 	}
