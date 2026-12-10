@@ -58,7 +58,7 @@ require (
 	github.com/oekit/concurrency v0.45.0 // indirect
 	github.com/oekit/logx v0.15.1 // indirect
 	github.com/oekit/pkg v0.76.0 // indirect
-	github.com/oekit/tracing v0.6.1 // indirect
+	github.com/oekit/tracing v0.7.0 // indirect
 	github.com/stretchr/testify v1.12.1 // indirect
 	github.com/tidwall/gjson v1.18.0 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
