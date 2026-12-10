@@ -206,6 +206,56 @@ func TestToKitex_ServerContextMiddlewareOverride(t *testing.T) {
 	}
 }
 
+// TestServerContext_DerivesEndpointFromRPCInfo 回归：ServerContext 的 endpoint
+// 维度从 rpcinfo 推导真实服务名，不再硬编码 "discovery:///kitex"——多服务
+// 进程的观测维度（AccessLog/指标）与实际进程一致。
+func TestServerContext_DerivesEndpointFromRPCInfo(t *testing.T) {
+	mw := ServerContext("/svc.Method")
+	// serverRPCInfoCtx 的 To().ServiceName() = "echo"
+	tr := injectThenRead(t, mw)
+	if tr.Endpoint() != "discovery:///echo" {
+		t.Fatalf("endpoint = %q, want discovery:///echo (derived from rpcinfo)", tr.Endpoint())
+	}
+	if tr.Operation() != "/svc.Method" {
+		t.Fatalf("operation = %q, want /svc.Method", tr.Operation())
+	}
+}
+
+// injectThenRead 直接调用 ServerContext 中间件并读回注入的 Transporter。
+func injectThenRead(t *testing.T, mw kitexMiddleware) transport.Transporter {
+	t.Helper()
+	var got transport.Transporter
+	err := mw(func(ctx context.Context, req, resp any) error {
+		tr, ok := transport.FromServerContext(ctx)
+		if !ok {
+			t.Fatal("server transporter not injected")
+		}
+		got = tr
+		return nil
+	})(serverRPCInfoCtx(ktransport.Framed), nil, &struct{}{})
+	if err != nil {
+		t.Fatalf("endpoint err = %v", err)
+	}
+	return got
+}
+
+// TestServerContext_FallbackWithoutRPCInfo rpcinfo 缺失时退化为历史
+// "discovery:///kitex"，单测直调行为不变。
+func TestServerContext_FallbackWithoutRPCInfo(t *testing.T) {
+	var got transport.Transporter
+	err := ServerContext("/m")(func(ctx context.Context, req, resp any) error {
+		tr, _ := transport.FromServerContext(ctx)
+		got = tr
+		return nil
+	})(context.Background(), nil, &struct{}{})
+	if err != nil {
+		t.Fatalf("endpoint err = %v", err)
+	}
+	if got.Endpoint() != "discovery:///kitex" {
+		t.Fatalf("fallback endpoint = %q, want discovery:///kitex", got.Endpoint())
+	}
+}
+
 // TestOperation 覆盖 operation 组装的退化分支。
 func TestOperation(t *testing.T) {
 	if got := operation(transport.KindGRPC, "svc", "M"); got != "/svc/M" {
