@@ -8,22 +8,22 @@ require (
 	github.com/cloudwego/kitex v0.16.4
 	github.com/kitex-contrib/monitor-prometheus v0.2.0
 	github.com/kitex-contrib/resolver-dns v0.1.0
-	github.com/oekit/bootstrap v0.9.1
+	github.com/oekit/bootstrap v0.9.2
 	github.com/oekit/concurrency v0.45.0
-	github.com/oekit/core v0.23.0
-	github.com/oekit/logx v0.15.0
-	github.com/oekit/metrics v0.4.3
-	github.com/oekit/nns v0.14.1
-	github.com/oekit/registry v0.11.4
-	github.com/oekit/tracing v0.6.0
+	github.com/oekit/core v0.23.1
+	github.com/oekit/logx v0.15.1
+	github.com/oekit/metrics v0.4.4
+	github.com/oekit/nns v0.14.2
+	github.com/oekit/registry v0.11.5
+	github.com/oekit/tracing v0.6.1
 	github.com/prometheus/client_golang v1.25.0
 )
 
 require (
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/rogpeppe/go-internal v1.14.1 // indirect
-	go.opentelemetry.io/otel v1.47.0 // indirect
-	go.opentelemetry.io/otel/trace v1.47.0 // indirect
+	go.opentelemetry.io/otel v1.48.0 // indirect
+	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
 )
 
@@ -60,14 +60,14 @@ require (
 	github.com/tidwall/match v1.1.1 // indirect
 	github.com/tidwall/pretty v1.2.0 // indirect
 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
-	go.yaml.in/yaml/v3 v3.0.5 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/arch v0.14.0 // indirect
-	golang.org/x/net v0.59.0 // indirect
-	golang.org/x/sync v0.23.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
-	golang.org/x/text v0.42.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/genproto v0.0.0-20240227224415-6ceb2ff114de // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
