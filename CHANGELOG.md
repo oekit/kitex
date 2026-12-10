@@ -2,6 +2,22 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.11.3] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 3 个库嵌套模块接入 API 生命周期清单与门禁（14 包/4 册，--check-compat-doc）（#435）; docs: kitexmeta 契约入 README、嵌套锁步表述修正（#434）; build(deps): all-deps 组更新收编（#436）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）
+
+## [observability/tracing/instrumentation/kitexotel/v0.7.19] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 3 个库嵌套模块接入 API 生命周期清单与门禁（14 包/4 册，--check-compat-doc）（#435）; docs: kitexmeta 契约入 README、嵌套锁步表述修正（#434）; build(deps): all-deps 组更新收编（#436）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）
+
+## [nacosgov/v0.2.2] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 3 个库嵌套模块接入 API 生命周期清单与门禁（14 包/4 册，--check-compat-doc）（#435）; docs: kitexmeta 契约入 README、嵌套锁步表述修正（#434）; build(deps): all-deps 组更新收编（#436）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）
+
+## [istio/v0.7.1] — 2026-12-10
+
+- feat(api-lifecycle): 根模块与 3 个库嵌套模块接入 API 生命周期清单与门禁（14 包/4 册，--check-compat-doc）（#435）; docs: kitexmeta 契约入 README、嵌套锁步表述修正（#434）; build(deps): all-deps 组更新收编（#436）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）
+
 ## [observability/tracing/instrumentation/kitexotel/v0.7.18] — 2026-12-08
 
 - build(kitexotel): 父模块地板对齐 kitex v0.11.2
