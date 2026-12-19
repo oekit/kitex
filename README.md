@@ -61,6 +61,23 @@ go get github.com/oekit/kitex/istio@latest                                      
    形态**按每个 extractor 一次性 Warn** 提示（`sync.Once` 去重，空值是
    「用户未登录」类每请求常态，逐次告警会刷屏）并跳过注入。
 
+自定义元数据的**通用读写助手**（#461，薄封装、全部委托 metainfo——单一真相源
+不变，下游无需直接 import `github.com/bytedance/gopkg/cloud/metainfo`）：
+
+```go
+// 出站注入（客户端 ctx；TTHeader + MetaHandler 装配见 PropagateClientOption）
+ctx = kitexmeta.WithPersistentMeta(ctx, "x-api-key", apiKey) // 持久桶：全链路透传
+ctx = kitexmeta.WithTransientMeta(ctx, "x-req-id", reqID)     // 瞬时桶：仅下一跳
+
+// 入站读取（服务端 ctx）
+if v, ok := kitexmeta.Meta(ctx, "x-api-key"); ok { ... }          // 持久桶优先、瞬时兜底
+if v, ok := kitexmeta.PersistentMeta(ctx, "x-api-key"); ok { ... } // 仅持久桶
+```
+
+写入口径沿用上面两条硬契约：① 键全链路大小写敏感，统一小写；② 空键/空值
+写入是 no-op（返回原 ctx，不报错不告警也不清除同键既有值——需要删除语义用
+`metainfo.DelPersistentValue` / `DelValue`）。
+
 ## 快速使用
 
 ```go
