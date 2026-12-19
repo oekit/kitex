@@ -23,7 +23,7 @@ require (
 	github.com/bytedance/gopkg v0.1.4
 	github.com/cloudwego/kitex v0.16.4
 	github.com/kitex-contrib/obs-opentelemetry v0.3.0
-	github.com/oekit/kitex v0.11.3
+	github.com/oekit/kitex v0.12.0
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
@@ -57,7 +57,7 @@ require (
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/oekit/concurrency v0.51.0 // indirect
 	github.com/oekit/logx v0.15.1 // indirect
-	github.com/oekit/pkg v0.83.0 // indirect
+	github.com/oekit/pkg v0.84.0 // indirect
 	github.com/oekit/tracing v0.7.0 // indirect
 	github.com/stretchr/testify v1.12.1 // indirect
 	github.com/tidwall/gjson v1.18.0 // indirect
