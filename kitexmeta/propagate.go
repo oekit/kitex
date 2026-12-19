@@ -10,6 +10,11 @@
 //     ——trace_id 的 ctx 键以 traceid 包为**单一真相源**(本包注入/提取
 //     全部委托该包,#198:此前自持私有键与 traceid 键类型不同,经
 //     traceid.ContextWith 注入的值永远取不到,链路静默断链)
+//   - 通用 metainfo 读写助手(WithPersistentMeta/WithTransientMeta/
+//     PersistentMeta/Meta,#461):业务自定义元数据(x-api-key /
+//     authorization 等)的注入与读取收口本包,下游无需直连
+//     bytedance/gopkg/cloud/metainfo;仍全部委托 metainfo,单一真相源
+//     不变(见 metainfo.go 文件头的大小写敏感与空值 no-op 契约)
 //
 // 官方依据:
 //   - https://www.cloudwego.io/zh/docs/kitex/tutorials/framework-exten/transmeta/
