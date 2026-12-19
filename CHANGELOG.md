@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.12.0] — 2026-12-19
+
+- feat(kitexmeta): 通用 metainfo 读写助手（#461）——新增 WithPersistentMeta/WithTransientMeta/PersistentMeta/Meta 薄封装（委托 bytedance/gopkg/cloud/metainfo，单一真相源不变），godoc 写明键全链路大小写敏感与空键/空值写入 no-op 契约；下游可去除 gopkg 直连 import（#462）
+
+关联问题单：kitex#461。
+
 ## [v0.11.3] — 2026-12-10
 
 - feat(api-lifecycle): 根模块与 3 个库嵌套模块接入 API 生命周期清单与门禁（14 包/4 册，--check-compat-doc）（#435）; docs: kitexmeta 契约入 README、嵌套锁步表述修正（#434）; build(deps): all-deps 组更新收编（#436）; ci(security): 启用 CodeQL 定时扫描（oekit/oekit#388）
