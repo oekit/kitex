@@ -313,19 +313,50 @@ func TestRunServer_StopCloser_NoWarnWithinBudget(t *testing.T) {
 	}
 }
 
-// TestRunServer_StopCloser_WatchdogBudgetInvalidFallsBack 非法值口径：预算
-// 传 0/负数回退缺省（对齐 bootstrap WithShutdownTimeout #206 口径），不
-// fail-fast 也不吞看门狗——负数预算下 ctx 无 deadline 时仍按缺省 10s 兜底。
-func TestRunServer_StopCloser_WatchdogBudgetInvalidFallsBack(t *testing.T) {
+// TestRunServer_StopCloser_WatchdogNegativeDisables 三态建模（#471，对齐
+// WithReadyProbeTimeout「负数 = 显式禁用」）：预算传负数 = 显式禁用看门狗，
+// 不武装告警表——即便 closer ctx 携带更短的 deadline（该路径在禁用前会以
+// time.Until(deadline) 武装并快速告警，对照
+// TestRunServer_StopCloser_WatchdogBudgetFromCtxDeadline），显式禁用仍优先，
+// Stop 阻塞越过 deadline 后也不得出现看门狗 Warn。
+func TestRunServer_StopCloser_WatchdogNegativeDisables(t *testing.T) {
+	snapshot := captureKitexLog(t)
 	fa := newFakeApp()
-	svr := &fakeServer{stopFunc: func() error { return nil }}
-	RunServer(fa, "watchdog-invalid-kitex", svr, WithStopWatchdogBudget(-1))
-	closer, ok := fa.closers["watchdog-invalid-kitex"]
+	stopRelease := make(chan struct{})
+	svr := &fakeServer{
+		stopFunc: func() error {
+			<-stopRelease
+			return nil
+		},
+	}
+
+	RunServer(fa, "watchdog-disabled-kitex", svr, WithStopWatchdogBudget(-1))
+	closer, ok := fa.closers["watchdog-disabled-kitex"]
 	if !ok {
 		t.Fatal("RunServer did not register close resource")
 	}
-	if err := closer(context.Background()); err != nil {
-		t.Fatalf("closer returned error: %v", err)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	closerDone := make(chan error, 1)
+	async.GoSafe(func() { closerDone <- closer(ctx) })
+
+	// 越过 50ms deadline 窗口（若看门狗仍被武装，Warn 早已落账）。
+	time.Sleep(300 * time.Millisecond)
+	for _, m := range snapshot() {
+		if strings.Contains(m, "kitex Stop 超出关停预算仍未返回") {
+			t.Fatalf("watchdog warned although budget explicitly disabled: %v", snapshot())
+		}
+	}
+
+	close(stopRelease)
+	select {
+	case err := <-closerDone:
+		if err != nil {
+			t.Fatalf("closer returned error: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("closer did not return after Stop released")
 	}
 }
 

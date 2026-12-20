@@ -33,7 +33,9 @@ type runServerConfig struct {
 	// svr.Run() 前同步回调，不做端口探活。
 	probeDisabled bool
 	// stopWatchdogBudget 是 svr.Stop() 超预算告警的显式配置（#299）；
-	// 零值 = 未配置，回退 defaultStopWatchdogBudget。
+	// 三态建模（#471，对齐 WithReadyProbeTimeout「负数 = 显式禁用」）：
+	// 零值 = 未配置，回退 defaultStopWatchdogBudget；负数 = 显式禁用
+	// 看门狗（不武装告警表）；正数 = 自定义预算。
 	stopWatchdogBudget time.Duration
 }
 
@@ -82,22 +84,22 @@ const defaultStopWatchdogBudget = 10 * time.Second
 
 // WithStopWatchdogBudget 配置 svr.Stop() 超预算未返回的看门狗告警阈值（#299）。
 //
+// 三态建模（#471，对齐 [WithReadyProbeTimeout]「负数 = 显式禁用」的口径）：
+//   - 0/未设置 = 缺省：defaultStopWatchdogBudget（10s），零配置即可用；
+//   - 负数 = 显式禁用看门狗：不武装告警表，Stop 直接跑到底（显式意图
+//     优先，closer ctx 携带 deadline 也不再回退武装）；
+//   - 正数 = 自定义预算。
+//
 // 预算取值优先级（见 [stopWithWatchdog]）：closer ctx 携带 deadline
 // （core/lifecycle per-job 预算 / bootstrap.AddResourceTimeout 派生）时以
 // time.Until(deadline) 为准；无 deadline 时用本值；本项也未配置时用缺省
-// defaultStopWatchdogBudget（10s）——零配置即可用。d <= 0 回退缺省（对齐
-// bootstrap WithShutdownTimeout「0 = 未配置 → 回填默认」的口径，#206）。
+// defaultStopWatchdogBudget（10s）——零配置即可用。
 //
 // 看门狗不动 svr.Stop() 本身（kitex Stop 忽略传入 ctx，只受自身
 // ExitWaitTime 管辖，强杀也无从下刀）：预算耗尽仅打 Warn 留痕、Stop 继续
 // 跑到底——把「预算失效无信号、关停链无限期静默卡死」变成可观测事件。
 func WithStopWatchdogBudget(d time.Duration) RunServerOption {
-	return func(cfg *runServerConfig) {
-		if d <= 0 {
-			return
-		}
-		cfg.stopWatchdogBudget = d
-	}
+	return func(cfg *runServerConfig) { cfg.stopWatchdogBudget = d }
 }
 
 // RunServer 将 Kitex Server 注册到 ekit 生命周期管理（bootstrap.App 满足
@@ -160,9 +162,11 @@ func WithStopWatchdogBudget(d time.Duration) RunServerOption {
 // ctx、不能终止阻塞中的 Stop——Stop 挂死时关停链无限期卡住且无信号(对照
 // hertz 侧 Shutdown(ctx) 预算可控可观测)。本函数注册的 closer 内置超预算
 // 看门狗:预算取 closer ctx 的 deadline(宿主 per-job 预算优先,零配置即可
-// 用),无 deadline 时用 WithStopWatchdogBudget / 缺省 10s;超预算未返回打
+// 用),无 deadline 时用 WithStopWatchdogBudget / 缺省 10s(负数 = 显式禁用
+// 看门狗,#471);超预算未返回打
 // Warn「kitex Stop 超出关停预算仍未返回」留痕,不动 Stop 本身(强杀无从
-// 下刀,预警供运维升级到 SIGKILL 兜底)。
+// 下刀,预警供运维升级到 SIGKILL 兜底)。WithStopWatchdogBudget 负数 =
+// 显式禁用看门狗（三态建模,#471）。
 //
 // 使用方式（在 bootstrap.Run 的 userFn 内）：
 //
@@ -271,17 +275,23 @@ func RunServer(app lifecycle.App, name string, svr server.Server, opts ...RunSer
 // Stop 返回后停表；超预算未返回即 logx Warn「kitex Stop 超出关停预算仍未
 // 返回」，把预算失效变成可观测事件。不动 Stop 本身。
 //
-// 预算取值（零配置可用）：
-//  1. closer ctx 有 deadline（core/lifecycle Manager per-job 预算 /
+// 预算取值（零配置可用；三态建模 #471，对齐 WithReadyProbeTimeout
+// 「负数 = 显式禁用」口径）：
+//  1. WithStopWatchdogBudget 负数 = 显式禁用看门狗：不武装告警表，
+//     Stop 直接跑到底（显式意图优先，ctx deadline 也不回退武装）；
+//  2. closer ctx 有 deadline（core/lifecycle Manager per-job 预算 /
 //     bootstrap.AddResourceTimeout 派生的 jobCtx）→ time.Until(deadline)，
 //     宿主既定预算优先——deadline 已过期（Until <= 0）时 AfterFunc 立即
 //     触发，预算耗尽本身就是最响的信号；
-//  2. 无 deadline → WithStopWatchdogBudget 显式配置值；
-//  3. 未配置 → defaultStopWatchdogBudget（10s，量级对齐
+//  3. 无 deadline → WithStopWatchdogBudget 显式配置正值；
+//  4. 未配置（零值）→ defaultStopWatchdogBudget（10s，量级对齐
 //     timertask.DefaultShutdownDrainGrace）。
 func stopWithWatchdog(name string, svr server.Server, ctx context.Context, cfgBudget time.Duration) error {
+	if cfgBudget < 0 {
+		return svr.Stop()
+	}
 	budget := cfgBudget
-	if budget <= 0 {
+	if budget == 0 {
 		budget = defaultStopWatchdogBudget
 	}
 	if dl, ok := ctx.Deadline(); ok {
