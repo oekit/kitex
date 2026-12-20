@@ -3,6 +3,7 @@ package nacosgov
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -772,5 +773,48 @@ func TestNewGovernanceConfig_TemplateSubscriptionFailureRecorded(t *testing.T) {
 	}
 	if st.Active || st.LastError == nil {
 		t.Fatalf("template subscription must be degraded: %+v", st)
+	}
+}
+
+// TestNewGovernanceConfig_InvalidRetryBackoffFailsFast #471：显式非法退避
+// （base <= 0 或 max < base）必须构造期 fail-fast——NewGovernanceConfig 返回
+// error，不再静默回退缺省（500ms / 30s）。回归面：全仓/全矩阵无既有调用方
+// 传非法值（grep 核实），上抛不构成行为回归。
+func TestNewGovernanceConfig_InvalidRetryBackoffFailsFast(t *testing.T) {
+	stub := &stubConfigClient{}
+	cases := []struct {
+		name string
+		base time.Duration
+		max  time.Duration
+	}{
+		{"base zero", 0, time.Second},
+		{"base negative", -time.Second, time.Second},
+		{"max below base", 2 * time.Second, time.Second},
+		{"both zero", 0, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			g, err := NewGovernanceConfig(stub, WithGovernanceRetryBackoff(tc.base, tc.max))
+			if err == nil {
+				defer func() { _ = g.Close(context.Background()) }()
+				t.Fatalf("expected fail-fast error for base=%s max=%s, got nil", tc.base, tc.max)
+			}
+			if !strings.Contains(err.Error(), "retry backoff") {
+				t.Errorf("error should mention retry backoff, got: %v", err)
+			}
+		})
+	}
+
+	// 合法值路径不受影响：不返回 error，退避按显式值生效。
+	g, err := NewGovernanceConfig(stub, WithGovernanceRetryBackoff(10*time.Millisecond, time.Second))
+	if err != nil {
+		t.Fatalf("legal backoff must not fail: %v", err)
+	}
+	t.Cleanup(func() { _ = g.Close(context.Background()) })
+	g.mu.RLock()
+	base, max := g.retryBase, g.retryMax
+	g.mu.RUnlock()
+	if base != 10*time.Millisecond || max != time.Second {
+		t.Errorf("backoff not applied: base=%s max=%s", base, max)
 	}
 }

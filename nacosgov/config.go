@@ -2,6 +2,7 @@ package nacosgov
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"strings"
 	"sync"
@@ -75,8 +76,12 @@ type GovernanceConfig struct {
 	// "反注册之后才注册监听器"的泄漏窗口
 	registerMu sync.Mutex
 
-	retryBase  time.Duration   // 后台重试初始退避
-	retryMax   time.Duration   // 后台重试退避上限
+	retryBase time.Duration // 后台重试初始退避
+	retryMax  time.Duration // 后台重试退避上限
+	// optErr 记录 Option 构造期校验失败（#471 fail-fast 单缝）：Option 签名
+	// 无 error 返回，非法值先记账，NewGovernanceConfig 应用完全部 opts 后
+	// 统一上抛。
+	optErr     error
 	subCtx     context.Context // 订阅生命周期根：Close 取消，全部 Watch 与重试 goroutine 绑定其上
 	cancelSubs context.CancelFunc
 	closed     bool
@@ -123,12 +128,20 @@ func WithGovernanceGroup(group string) GovernanceOption {
 }
 
 // WithGovernanceRetryBackoff 设置订阅失败后的后台重试退避：初始 base、
-// 上限 max。base <= 0 或 max < base 时使用缺省值（500ms / 30s）。
+// 上限 max。base <= 0 或 max < base 属显式非法值：构造期 fail-fast——
+// NewGovernanceConfig 返回 error（#471），不再静默回退缺省（500ms / 30s）。
+// Option 签名无 error 返回，非法值先记账到 g.optErr，构造完成后统一上抛。
 func WithGovernanceRetryBackoff(base, max time.Duration) GovernanceOption {
 	return func(g *GovernanceConfig) {
-		if base > 0 && max >= base {
-			g.retryBase, g.retryMax = base, max
+		if base <= 0 || max < base {
+			if g.optErr == nil {
+				g.optErr = fmt.Errorf(
+					"kitex governance: invalid retry backoff base=%s max=%s: base must be > 0 and max >= base",
+					base, max)
+			}
+			return
 		}
+		g.retryBase, g.retryMax = base, max
 	}
 }
 
@@ -206,6 +219,9 @@ func NewGovernanceConfig(cli config_client.IConfigClient, opts ...GovernanceOpti
 	g.subCtx, g.cancelSubs = context.WithCancel(context.Background())
 	for _, opt := range opts {
 		opt(g)
+	}
+	if g.optErr != nil {
+		return nil, g.optErr
 	}
 	if g.templateDataID != "" {
 		g.templateTP = &governanceTimeoutProvider{}
@@ -641,7 +657,8 @@ func (g *GovernanceConfig) finishRetry(dataID string, subCtx context.Context) {
 // 增长与封顶单源委托 retry.SaturatedBackoff（2026-11-30 深挖审计收编，
 // kitex#364：手抄 d*=2 缺 #283 溢出饱和护栏，etcdx#204 同款收敛的漏网；
 // 语义核对：attempts=1 返 base、max/2 门与封顶截断等价）。defaulting 与
-// max<base 钳制保留在本侧（SaturatedBackoff 对非正 initial 返 0，语义不同）。
+// max<base 钳制保留在本侧（SaturatedBackoff 对非正 initial 返 0，语义不同）；
+// 显式非法值自 #471 起在构造期 fail-fast，此钳制仅剩防御意义。
 func (g *GovernanceConfig) backoffLocked(attempts int) time.Duration {
 	base, max := g.retryBase, g.retryMax
 	if base <= 0 {
