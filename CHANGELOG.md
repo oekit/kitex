@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.12.1] — 2026-12-20
+
+- fix: WithGovernanceRetryBackoff 显式非法值构造期 fail-fast（此前静默回退 500ms/30s，Option 记账 NewGovernanceConfig 统一上抛）；WithStopWatchdogBudget 三态建模（0=缺省 10s/负=显式禁用/正=自定义，对齐 hertz WithReadyProbeTimeout）（kitex#471）
+
+关联问题单：kitex#471。
+
 ## [v0.12.0] — 2026-12-19
 
 - feat(kitexmeta): 通用 metainfo 读写助手（#461）——新增 WithPersistentMeta/WithTransientMeta/PersistentMeta/Meta 薄封装（委托 bytedance/gopkg/cloud/metainfo，单一真相源不变），godoc 写明键全链路大小写敏感与空键/空值写入 no-op 契约；下游可去除 gopkg 直连 import（#462）
