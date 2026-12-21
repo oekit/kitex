@@ -48,6 +48,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/cloudwego/kitex/pkg/endpoint"
 	"github.com/cloudwego/kitex/pkg/rpcinfo"
 	ktransport "github.com/cloudwego/kitex/transport"
 	"github.com/oekit/core/chain"
@@ -62,25 +63,22 @@ type (
 	nextKey struct{}
 )
 
-type kitexEndpoint func(ctx context.Context, req, resp any) error
-type kitexMiddleware func(next kitexEndpoint) kitexEndpoint
-
 var (
 	errRespMissing = errors.New("kitex/chainmw: resp missing in ctx (internal bridging broken)")
 	errNextMissing = errors.New("kitex/chainmw: next missing in ctx (internal bridging broken)")
 )
 
-// ToKitex 把 chain 栈接入 Kitex：返回 kitex endpoint.Middleware。
-// req/resp 原样透传（resp/next 经 ctx 供终端闭包使用），链返回的错误
-// 透传给 kitex（nil = 成功，与 kitex 语义一致）。
-func ToKitex(mw chain.Middleware) kitexMiddleware {
-	return func(next kitexEndpoint) kitexEndpoint {
+// ToKitex 把 chain 栈接入 Kitex：返回可直接传给 server.WithMiddleware 的
+// [endpoint.Middleware]。req/resp 原样透传（resp/next 经 ctx 供终端闭包
+// 使用），链返回的错误透传给 kitex（nil = 成功，与 kitex 语义一致）。
+func ToKitex(mw chain.Middleware) endpoint.Middleware {
+	return func(next endpoint.Endpoint) endpoint.Endpoint {
 		terminal := func(ctx context.Context, req any) (any, error) {
 			resp := ctx.Value(respKey{})
 			if resp == nil {
 				return nil, errRespMissing
 			}
-			nx, _ := ctx.Value(nextKey{}).(kitexEndpoint)
+			nx, _ := ctx.Value(nextKey{}).(endpoint.Endpoint)
 			if nx == nil {
 				return nil, errNextMissing
 			}
@@ -145,8 +143,8 @@ func operation(kind transport.Kind, service, method string) string {
 	return service + "." + method
 }
 
-// ServerContext 返回注入 server Transporter 的 kitex middleware（header 元数据
-// 通道 = metainfo），供框架无关中间件在 kitex 侧读取 Kind/Operation。
+// ServerContext 返回注入 server Transporter 的 [endpoint.Middleware]（header
+// 元数据通道 = metainfo），供框架无关中间件在 kitex 侧读取 Kind/Operation。
 //
 // ToKitex 已自动注入（从 rpcinfo 推导 Kind/Operation），本中间件保留为
 // 显式覆盖手段：方法名不再是必填项，仅在需要改写 operation 时使用。
@@ -155,8 +153,8 @@ func operation(kind transport.Kind, service, method string) string {
 // [withServerTransport] 同源——多服务进程不再统一盖上 "kitex" 假名，
 // AccessLog/指标里的 service 维度与实际进程一致；rpcinfo 缺失（单测直调）
 // 时退化为 "discovery:///kitex"，行为与历史版本一致。
-func ServerContext(method string) kitexMiddleware {
-	return func(next kitexEndpoint) kitexEndpoint {
+func ServerContext(method string) endpoint.Middleware {
+	return func(next endpoint.Endpoint) endpoint.Endpoint {
 		return func(ctx context.Context, req, resp any) error {
 			kind := transport.KindGRPC
 			endpoint := "discovery:///kitex"

@@ -6,19 +6,34 @@ import (
 	"testing"
 
 	"github.com/bytedance/gopkg/cloud/metainfo"
+	"github.com/cloudwego/kitex/pkg/endpoint"
 	"github.com/cloudwego/kitex/pkg/rpcinfo"
+	"github.com/cloudwego/kitex/server"
 	ktransport "github.com/cloudwego/kitex/transport"
 	"github.com/oekit/core/chain"
 	"github.com/oekit/core/transport"
 	"github.com/oekit/kitex/transportx"
 )
 
+// 编译期断言：ToKitex / ServerContext 的返回值必须可直接作为
+// endpoint.Middleware 传给 server.WithMiddleware（其形参即 endpoint.Middleware）。
+var (
+	_ endpoint.Middleware = ToKitex(chain.Recovery())
+	_ endpoint.Middleware = ServerContext("/svc.Method")
+)
+
+// TestToKitexAssignableToServerWithMiddleware 编译期钉子：文档示例
+// server.WithMiddleware(chainmw.ToKitex(chain.Recovery())) 可直接使用。
+func TestToKitexAssignableToServerWithMiddleware(t *testing.T) {
+	_ = server.WithMiddleware(ToKitex(chain.Recovery()))
+}
+
 func TestToKitexRespOutParamAndError(t *testing.T) {
 	type echoResp struct{ Msg string }
 
 	// 模拟 kitex 出参形态的 next：写 resp、返回错误
 	wantErr := errors.New("rpc-fail")
-	next := kitexEndpoint(func(_ context.Context, req, resp any) error {
+	next := endpoint.Endpoint(func(_ context.Context, req, resp any) error {
 		r := resp.(*echoResp)
 		r.Msg = "hello"
 		return wantErr
@@ -47,7 +62,7 @@ func TestToKitexRespOutParamAndError(t *testing.T) {
 
 func TestToKitexSuccess(t *testing.T) {
 	type pong struct{ N int }
-	next := kitexEndpoint(func(_ context.Context, _ any, resp any) error {
+	next := endpoint.Endpoint(func(_ context.Context, _ any, resp any) error {
 		resp.(*pong).N = 7
 		return nil
 	})
@@ -62,7 +77,7 @@ func TestToKitexSuccess(t *testing.T) {
 }
 
 func TestToKitexRecoversPanic(t *testing.T) {
-	next := kitexEndpoint(func(context.Context, any, any) error {
+	next := endpoint.Endpoint(func(context.Context, any, any) error {
 		panic("boom")
 	})
 	h := ToKitex(chain.Recovery())(next)
@@ -222,7 +237,7 @@ func TestServerContext_DerivesEndpointFromRPCInfo(t *testing.T) {
 }
 
 // injectThenRead 直接调用 ServerContext 中间件并读回注入的 Transporter。
-func injectThenRead(t *testing.T, mw kitexMiddleware) transport.Transporter {
+func injectThenRead(t *testing.T, mw endpoint.Middleware) transport.Transporter {
 	t.Helper()
 	var got transport.Transporter
 	err := mw(func(ctx context.Context, req, resp any) error {

@@ -45,14 +45,14 @@ packages:
     reason: 根包 = Kitex server/client 一站式集成（RunServer/WithOnReady/WithReadyAddr 就绪门、NewServer/NewClient、WithBizErrorBridge 异常桥、panic 中间件、治理模板装配、DNS 备用 resolver）。实测消费方 1 个仓：生产 1 个 import 文件（kitex-examples server/main.go）+ oekit BOM 快照登记；nns/kitex facade 集成面与本包 contract 同源。历史 breaking 密集但均已公告收口：v0.6.0 主包提升至模块根、v0.7.0 tracing suite 迁嵌套模块、v0.8.0 删 NewLogger 别名（迁 logx/kitexlog）+ 熔断指标迁类型化入口、v0.11.0 Nacos 治理族下沉 nacosgov 嵌套模块；v0.11.0 后导出面零变化（v0.11.1 registry 薄壳化「选项零 breaking」、v0.11.2 kitexmeta 修复）⇒ 承诺自最后 breaking 的下一发布版 v0.11.1 起。
   - pkg: registry/kitex
     level: Stable
-    since: v0.1.0
-    reason: ekit registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver，kregistry.Registry 接口满足 + *kregistry.Info 转换）。实测消费方 1 个仓：生产 2 个 import 文件（kitex-examples）——kitex-examples 的 Nacos 接线直接以本包为契约。自 v0.1.0 拆分首发以来导出面零已公告 breaking：v0.8.5 注册预算/权重兜底接 sdbridge 单源（additive）、#212 预算补齐（additive）、v0.11.1 直连孪生薄壳化（CHANGELOG 明示「选项零 breaking」）⇒ 有真实生产下游且判据面已定型，承诺自首次落地版 v0.1.0 起。
+    since: v0.13.0
+    reason: ekit registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver，kregistry.Registry 接口满足 + *kregistry.Info 转换）。实测消费方 1 个仓：生产 2 个 import 文件（kitex-examples）——kitex-examples 的 Nacos 接线直接以本包为契约。自 v0.1.0 拆分首发以来导出面零已公告 breaking：v0.8.5 注册预算/权重兜底接 sdbridge 单源（additive）、#212 预算补齐（additive）、v0.11.1 直连孪生薄壳化（CHANGELOG 明示「选项零 breaking」）；v0.13.0 BREAKING 兼容清理：删除不可用的导出 ResolverOption 类型及 NewResolver 的 opts ...ResolverOption 形参（无导出 option 构造器、目标结构未导出）⇒ 有真实生产下游，承诺自 v0.13.0 起算。
 
   # ── Experimental（9 个）：零外部生产下游 / internal 部件，不承诺兼容 ──
   - pkg: chainmw
     level: Experimental
-    since: v0.6.0
-    reason: core/chain 中间件栈接入 Kitex（ToKitex 出参回填/错误语义桥 + ServerContext 元数据注入）。实测外部生产消费方 0 个仓；v0.6.0 随主包提升同 train 立包、v0.9.0 ToKitex 自动注入 transport 上下文（additive，ServerContext 转可选覆盖）⇒ 按「生产消费方为零默认 Experimental」定级，承诺自首次落地版 v0.6.0 起。
+    since: v0.13.0
+    reason: core/chain 中间件栈接入 Kitex（ToKitex 出参回填/错误语义桥 + ServerContext 元数据注入）。实测外部生产消费方 0 个仓；v0.6.0 随主包提升同 train 立包、v0.9.0 ToKitex 自动注入 transport 上下文（additive，ServerContext 转可选覆盖）；v0.13.0 BREAKING 兼容清理：ToKitex/ServerContext 返回类型由未导出 kitexMiddleware 改为 endpoint.Middleware（参数 endpoint.Endpoint），可直接传给 server.WithMiddleware——按「生产消费方为零默认 Experimental」定级，承诺自 v0.13.0 起算。
   - pkg: dualcontract
     level: Experimental
     since: v0.8.0

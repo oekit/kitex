@@ -30,11 +30,11 @@ level / since 逐条一致。
 | 模块 | 包 | 级别 | since | 说明 |
 |---|---|---|---|---|
 | 根模块 | `.`（根包） | Stable | v0.11.1 | Kitex server/client 一站式集成（RunServer 就绪门、NewServer/NewClient、WithBizErrorBridge、panic 中间件、DNS 备用 resolver） |
-| 根模块 | `chainmw` | Experimental | v0.6.0 | core/chain 中间件栈接入 Kitex（ToKitex/ServerContext） |
+| 根模块 | `chainmw` | Experimental | v0.13.0 | core/chain 中间件栈接入 Kitex（ToKitex/ServerContext） |
 | 根模块 | `dualcontract` | Experimental | v0.8.0 | hz/kitex 双传输契约防漂移原语（ShapeOf/DiffShapes/AssertSameShape + 幂等键常量） |
 | 根模块 | `kitexmeta` | Experimental | v0.6.1 | kitex transmeta ↔ traceid 元数据透传桥 |
 | 根模块 | `nns/kitex` | Experimental | v0.1.0 | NNS 门面到 Kitex 的适配器（NewRegistry：mock/静态实例/缓存 + singleflight） |
-| 根模块 | `registry/kitex` | Stable | v0.1.0 | registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver） |
+| 根模块 | `registry/kitex` | Stable | v0.13.0 | registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver） |
 | 根模块 | `transportx` | Experimental | v0.6.0 | Kitex ctx → core/transport 适配（metainfo 后端 + 原地写语义） |
 | 根模块 | `observability/metrics/instrumentation/kitexprom` | Experimental | v0.1.0 | kitex-contrib/monitor-prometheus 桥接（方法级 RPC 指标进调用方 Registry） |
 | 根模块 | `internal/e2e` | Experimental | v0.8.7 | 本仓共用的 kitex e2e 测试基座（startEchoServer，internal 挡外部引用） |
@@ -75,10 +75,16 @@ v0.7.19/v0.8.0（#209 裸 Option → DualContractOption 改名随 v0.7.19 tag �
   下一发布版）起。
 - **registry/kitex**：1 个仓——生产 2 个 import 文件（kitex-examples）。自
   v0.1.0 首发零已公告 breaking（v0.8.5/#212 预算化 additive、v0.11.1 薄壳化
-  明示零 breaking）⇒ Stable，承诺自首次落地版 v0.1.0 起。
-- **chainmw / transportx**：外部生产消费方 0 个仓；均随 v0.6.0 立包，此后零
-  breaking（v0.9.0 transportx ReplyHeader no-op 修复属向文档语义收敛的 bug
-  修复；chainmw v0.9.0 为 additive）⇒ Experimental，承诺自 v0.6.0 起。
+  明示零 breaking）；v0.13.0 BREAKING 兼容清理删除不可用的导出
+  `ResolverOption` 及 `NewResolver` 的 `opts ...ResolverOption` 形参 ⇒
+  Stable，承诺自 **v0.13.0** 起算。
+- **chainmw**：外部生产消费方 0 个仓；v0.6.0 立包，v0.9.0 为 additive；v0.13.0
+  BREAKING 兼容清理：`ToKitex`/`ServerContext` 返回 `endpoint.Middleware`
+  （参数 `endpoint.Endpoint`，可直接传给 `server.WithMiddleware`）⇒
+  Experimental，承诺自 **v0.13.0** 起算。
+- **transportx**：外部生产消费方 0 个仓；v0.6.0 立包，此后零 breaking
+  （v0.9.0 ReplyHeader no-op 修复属向文档语义收敛的 bug 修复）⇒
+  Experimental，承诺自 v0.6.0 起。
 - **dualcontract**：外部生产消费方 0 个仓；v0.7.12 立包，#209 裸 Option →
   DualContractOption 编译期改名已随 v0.7.19 tag 首发收口 ⇒ Experimental，
   承诺自 v0.8.0（该 breaking 的下一发布版）起。
