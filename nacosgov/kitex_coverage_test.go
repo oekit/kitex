@@ -320,6 +320,85 @@ func TestGovernanceConfig_Close(t *testing.T) {
 	}
 }
 
+// TestGovernanceConfig_Close_ReusableAfterResubscribe 回归：Close 曾用
+// sync.Once 收口，Close→subscribe→Close 的第二次 Close 被 Once 吞掉，
+// 复用后重建的监听器与订阅 ctx 永不释放。钉住二次 Close 仍清空状态并触发
+// 异步反注册（每次订阅都新增 CancelListenConfig）。
+func TestGovernanceConfig_Close_ReusableAfterResubscribe(t *testing.T) {
+	var (
+		mu        sync.Mutex
+		listens   []string
+		cancelled []string
+	)
+	stub := &stubConfigClient{
+		getConfigFunc: func(_ vo.ConfigParam) (string, error) { return "", nil },
+		listenConfigFunc: func(p vo.ConfigParam) error {
+			mu.Lock()
+			listens = append(listens, p.DataId)
+			mu.Unlock()
+			return nil
+		},
+		cancelListenFunc: func(p vo.ConfigParam) error {
+			mu.Lock()
+			cancelled = append(cancelled, p.DataId)
+			mu.Unlock()
+			return nil
+		},
+	}
+	g, err := NewGovernanceConfig(stub)
+	if err != nil {
+		t.Fatalf("NewGovernanceConfig: %v", err)
+	}
+	waitCancelled := func(want int) {
+		t.Helper()
+		deadline := time.Now().Add(2 * time.Second)
+		for {
+			mu.Lock()
+			n := len(cancelled)
+			mu.Unlock()
+			if n >= want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("expected %d async CancelListenConfig calls after Close, got %d", want, n)
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
+
+	if err := g.subscribe("a.retry", func(string) {}); err != nil {
+		t.Fatalf("subscribe: %v", err)
+	}
+	if err := g.Close(context.Background()); err != nil {
+		t.Fatalf("first Close: %v", err)
+	}
+	waitCancelled(1)
+
+	if err := g.subscribe("a.retry", func(string) {}); err != nil {
+		t.Fatalf("re-subscribe after Close: %v", err)
+	}
+	mu.Lock()
+	nListens := len(listens)
+	mu.Unlock()
+	if nListens != 2 {
+		t.Fatalf("ListenConfig registrations = %d, want 2 (initial + resubscribe)", nListens)
+	}
+
+	// 第二次 Close 必须真正执行并释放重新订阅建立的监听/ctx。
+	if err := g.Close(context.Background()); err != nil {
+		t.Fatalf("second Close: %v", err)
+	}
+	waitCancelled(2)
+
+	g.mu.RLock()
+	nCallbacks, nListening, closed := len(g.callbacks), len(g.listening), g.closed
+	g.mu.RUnlock()
+	if nCallbacks != 0 || nListening != 0 || !closed {
+		t.Errorf("after second Close: callbacks=%d listening=%d closed=%v, want 0/0/true",
+			nCallbacks, nListening, closed)
+	}
+}
+
 // TestGovernanceConfig_Close_NoListener 验证无监听时 Close 不报错、不触发取消。
 func TestGovernanceConfig_Close_NoListener(t *testing.T) {
 	cancels := 0
