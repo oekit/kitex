@@ -4,6 +4,7 @@ import (
 	"context"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/oekit/core/lifecycle"
 )
@@ -27,6 +28,9 @@ func (a *recordingApp) AddResource(name string, closer func(context.Context) err
 	a.closers = append(a.closers, closer)
 }
 
+func (a *recordingApp) AddResourceTimeout(name string, _ time.Duration, closer func(context.Context) error) {
+	a.AddResource(name, closer)
+}
 func (a *recordingApp) GoBackground(string, func(context.Context)) {}
 func (a *recordingApp) RequestShutdown()                           {}
 
@@ -44,6 +48,9 @@ func (a *managerAppFIFO) Context() context.Context { return context.Background()
 func (a *managerAppFIFO) AddResource(name string, closer func(context.Context) error) {
 	a.mgr.Add(name, closer, 0)
 }
+func (a *managerAppFIFO) AddResourceTimeout(name string, _ time.Duration, closer func(context.Context) error) {
+	a.AddResource(name, closer)
+}
 func (a *managerAppFIFO) GoBackground(string, func(context.Context)) {}
 func (a *managerAppFIFO) RequestShutdown()                           {}
 
@@ -54,6 +61,9 @@ type managerAppLIFO struct{ mgr *lifecycle.Manager }
 func (a *managerAppLIFO) Context() context.Context { return context.Background() }
 func (a *managerAppLIFO) AddResource(name string, closer func(context.Context) error) {
 	a.mgr.AddInPhase(lifecycle.PhaseClose, name, closer, 0)
+}
+func (a *managerAppLIFO) AddResourceTimeout(name string, _ time.Duration, closer func(context.Context) error) {
+	a.AddResource(name, closer)
 }
 func (a *managerAppLIFO) GoBackground(string, func(context.Context)) {}
 func (a *managerAppLIFO) RequestShutdown()                           {}

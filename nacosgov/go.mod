@@ -15,11 +15,11 @@ require (
 	github.com/bytedance/gopkg v0.1.4
 	github.com/cloudwego/kitex v0.16.4
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6
-	github.com/oekit/concurrency v0.52.0
-	github.com/oekit/core v0.23.1
-	github.com/oekit/logx v0.16.0
-	github.com/oekit/metrics v0.5.0
-	github.com/oekit/pkg v0.85.0
+	github.com/oekit/concurrency v0.53.0
+	github.com/oekit/core v0.24.0
+	github.com/oekit/logx v0.17.0
+	github.com/oekit/metrics v0.6.0
+	github.com/oekit/pkg v0.86.0
 	github.com/oekit/registry/nacos v0.4.2
 	github.com/prometheus/client_golang v1.25.0
 )
@@ -73,7 +73,7 @@ require (
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/registry v0.11.5 // indirect
+	github.com/oekit/registry v0.12.0 // indirect
 	github.com/opentracing/opentracing-go v1.2.1-0.20220228012449-10b1cf09e00b // indirect
 	github.com/orcaman/concurrent-map v1.0.0 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
