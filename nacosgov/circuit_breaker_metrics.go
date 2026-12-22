@@ -96,7 +96,7 @@ func (p *cbStatePoller) start(interval time.Duration) {
 	// 服务零流量期不存在，看板呈现 no-data 而非 closed，值班无法区分「正常」
 	// 与「采集断了」。启动时显式发一次 Closed，与 nns-endpoint 的
 	// 「gauge series 从熔断器创建即存在」原则对齐。
-	p.metrics.ObserveBreakerStateTyped(p.service, kitexMetricsKind, resilience.CircuitStateClosed)
+	p.metrics.ObserveBreakerStateTyped(p.service, kitexMetricsKind, resilience.CircuitStateClosed, "")
 	ticker := time.NewTicker(interval)
 	async.GoSafe(func() {
 		defer ticker.Stop()
@@ -147,9 +147,9 @@ func (p *cbStatePoller) Poll() {
 	p.lastAgg = worst
 	p.mu.Unlock()
 
-	p.metrics.ObserveBreakerStateTyped(p.service, kitexMetricsKind, worst)
+	p.metrics.ObserveBreakerStateTyped(p.service, kitexMetricsKind, worst, "")
 	if worst != aggOld {
-		p.metrics.ObserveTransitionTyped(p.service, kitexMetricsKind, aggOld, worst)
+		p.metrics.ObserveTransitionTyped(p.service, kitexMetricsKind, aggOld, worst, "")
 	}
 }
 
@@ -163,11 +163,11 @@ func cbMetricsMW(service string, m *resilience.Metrics) endpoint.Middleware {
 	return func(next endpoint.Endpoint) endpoint.Endpoint {
 		return func(ctx context.Context, req, resp any) error {
 			if _, ok := metainfo.GetPersistentValue(ctx, retry.TransitKey); ok {
-				m.ObserveRetry(service, kitexMetricsKind)
+				m.ObserveRetry(service, kitexMetricsKind, "")
 			}
 			err := next(ctx, req, resp)
 			if err != nil && errors.Is(err, kerrors.ErrCircuitBreak) {
-				m.ObserveRejected(service, kitexMetricsKind)
+				m.ObserveRejected(service, kitexMetricsKind, "")
 			}
 			return err
 		}
