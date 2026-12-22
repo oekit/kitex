@@ -84,7 +84,7 @@ type GovernanceConfig struct {
 	optErr     error
 	subCtx     context.Context // 订阅生命周期根：Close 取消，全部 Watch 与重试 goroutine 绑定其上
 	cancelSubs context.CancelFunc
-	closed     bool // g.mu 保护；Close 幂等标记，subscribe 复位后可再次 Close
+	closed     atomic.Bool // Close 幂等标记（CompareAndSwap 置位），subscribe 复位后可再次 Close
 	// lifecycleWired 是 RunWithGovernance 的接线幂等闸（CAS）：AddResource
 	// 无去重，重复 Run 不双注册的责任在本包。
 	lifecycleWired atomic.Bool
@@ -352,12 +352,11 @@ func (g *GovernanceConfig) Close(ctx context.Context) error {
 	defer g.registerMu.Unlock()
 
 	g.mu.Lock()
-	if g.closed {
+	if !g.closed.CompareAndSwap(false, true) {
 		// 幂等：已关闭侧直接返回 nil（未重新订阅前的重复 Close）。
 		g.mu.Unlock()
 		return nil
 	}
-	g.closed = true
 	g.callbacks = make(map[string]map[int64]func(string))
 	g.listening = make(map[string]bool)
 	for _, st := range g.states {
@@ -457,10 +456,10 @@ func (g *GovernanceConfig) subscribe(dataID string, callback func(string)) error
 	defer g.registerMu.Unlock()
 
 	g.mu.Lock()
-	if g.closed {
+	if g.closed.Load() {
 		// Close 后可复用：重建订阅 ctx，旧重试 goroutine / 旧 Watch 收尾绑
 		// 旧 ctx 自然退出。
-		g.closed = false
+		g.closed.Store(false)
 		g.subCtx, g.cancelSubs = context.WithCancel(context.Background())
 	}
 	g.nextID++
@@ -621,7 +620,7 @@ func (g *GovernanceConfig) recordSuccess(dataID string) {
 // scheduleRetry 为该 dataID 启动（若尚未运行）后台重试 goroutine。
 func (g *GovernanceConfig) scheduleRetry(dataID string, attempts int) {
 	g.mu.Lock()
-	if g.closed {
+	if g.closed.Load() {
 		g.mu.Unlock()
 		return
 	}
@@ -690,7 +689,7 @@ func (g *GovernanceConfig) retryLoop(dataID string, subCtx context.Context, dela
 		// Close 后对象被重新订阅会换新订阅 ctx：旧循环必须退出，不能拿旧
 		// dataID 再次注册监听器（会复活已摘除的订阅）。
 		g.mu.Lock()
-		stale := g.closed || g.subCtx != subCtx
+		stale := g.closed.Load() || g.subCtx != subCtx
 		g.mu.Unlock()
 		if stale {
 			g.finishRetry(dataID, subCtx)
@@ -722,7 +721,7 @@ func (g *GovernanceConfig) retryConnect(dataID string) error {
 	defer g.registerMu.Unlock()
 
 	g.mu.Lock()
-	if g.closed {
+	if g.closed.Load() {
 		g.mu.Unlock()
 		return ekiterr.New("governance config closed")
 	}

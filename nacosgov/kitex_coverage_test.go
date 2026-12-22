@@ -391,7 +391,7 @@ func TestGovernanceConfig_Close_ReusableAfterResubscribe(t *testing.T) {
 	waitCancelled(2)
 
 	g.mu.RLock()
-	nCallbacks, nListening, closed := len(g.callbacks), len(g.listening), g.closed
+	nCallbacks, nListening, closed := len(g.callbacks), len(g.listening), g.closed.Load()
 	g.mu.RUnlock()
 	if nCallbacks != 0 || nListening != 0 || !closed {
 		t.Errorf("after second Close: callbacks=%d listening=%d closed=%v, want 0/0/true",
