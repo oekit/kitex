@@ -84,8 +84,7 @@ type GovernanceConfig struct {
 	optErr     error
 	subCtx     context.Context // 订阅生命周期根：Close 取消，全部 Watch 与重试 goroutine 绑定其上
 	cancelSubs context.CancelFunc
-	closed     bool
-	closeOnce  sync.Once
+	closed     bool // g.mu 保护；Close 幂等标记，subscribe 复位后可再次 Close
 	// lifecycleWired 是 RunWithGovernance 的接线幂等闸（CAS）：AddResource
 	// 无去重，重复 Run 不双注册的责任在本包。
 	lifecycleWired atomic.Bool
@@ -345,32 +344,37 @@ func (g *GovernanceConfig) Close(ctx context.Context) error {
 		return err
 	}
 
-	// 终态迁移收编 sync.Once（B1 契约：幂等下探进组件自身守卫）——重复
-	// Close 首次之外立即返回 nil，行为与 closed 闸等价。
-	g.closeOnce.Do(func() {
-		// 先排空在途 subscribe：否则反注册之后 subscribe 才注册监听器 = 泄漏
-		g.registerMu.Lock()
+	// 幂等由 locked closed 状态判定（不用 sync.Once）：Close 后对象可复用，
+	// subscribe 会把 closed 复位并重建订阅 ctx，若沿用 Once 则第二次 Close
+	// 永不执行——新监听器与重试 goroutine 泄漏。先排空在途 subscribe：否则
+	// 反注册之后 subscribe 才注册监听器 = 泄漏。
+	g.registerMu.Lock()
+	defer g.registerMu.Unlock()
 
-		g.mu.Lock()
-		g.closed = true
-		g.callbacks = make(map[string]map[int64]func(string))
-		g.listening = make(map[string]bool)
-		for _, st := range g.states {
-			st.active = false
-			st.retrying = false
-			st.nextRetry = time.Time{}
-		}
+	g.mu.Lock()
+	if g.closed {
+		// 幂等：已关闭侧直接返回 nil（未重新订阅前的重复 Close）。
 		g.mu.Unlock()
+		return nil
+	}
+	g.closed = true
+	g.callbacks = make(map[string]map[int64]func(string))
+	g.listening = make(map[string]bool)
+	for _, st := range g.states {
+		st.active = false
+		st.retrying = false
+		st.nextRetry = time.Time{}
+	}
+	cancel := g.cancelSubs
+	g.mu.Unlock()
 
-		// 取消订阅生命周期根：全部 Watch 收尾 goroutine 摘除桥订阅（SDK
-		// 反注册异步完成），后台重试 goroutine 随 ctx.Done 退出；下次
-		// subscribe 会重建 ctx（见 subscribe 的 closed 分支）。
-		// （锁外直调；gosec G118 需在闭包内可见字段被调用。）
-		if g.cancelSubs != nil {
-			g.cancelSubs()
-		}
-		g.registerMu.Unlock()
-	})
+	// 取消订阅生命周期根：全部 Watch 收尾 goroutine 摘除桥订阅（SDK
+	// 反注册异步完成），后台重试 goroutine 随 ctx.Done 退出；下次
+	// subscribe 会重建 ctx（见 subscribe 的 closed 分支）。
+	// （锁外直调；gosec G118 需在闭包内可见字段被调用。）
+	if cancel != nil {
+		cancel()
+	}
 	return nil
 }
 

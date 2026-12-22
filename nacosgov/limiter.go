@@ -59,13 +59,16 @@ func (c *limiterController) apply(data string) bool {
 			"maxConn", cfg.MaxConnections, "maxQPS", cfg.MaxQPS)
 		return true
 	}
-	c.mu.Unlock()
+	// 锁内完成 UpdateLimit：与并发 apply / updateControl 的 pending 回放
+	// 串行化，避免旧配置在锁外迟到下发覆盖更新的配置（后拿锁即最后生效）。
 	c.applyLimit(u, limitOpt)
+	c.mu.Unlock()
 	return true
 }
 
-// applyLimit 下发配置到 updater；UpdateLimit 返回 false 说明限流器不可更新
-// （kitex 正常路径不会发生），必须留痕而非静默。
+// applyLimit 下发配置到 updater；调用方必须持有 c.mu（避免并发下发交错
+// 覆盖）。UpdateLimit 返回 false 说明限流器不可更新（kitex 正常路径不会
+// 发生），必须留痕而非静默。
 func (c *limiterController) applyLimit(u limit.Updater, limitOpt *limit.Option) {
 	if u.UpdateLimit(limitOpt) {
 		govLog.Info("limit config updated", "dataId", c.dataID,
@@ -77,14 +80,15 @@ func (c *limiterController) applyLimit(u limit.Updater, limitOpt *limit.Option) 
 }
 
 // updateControl 是 kitex server 就绪时的回调：记录 updater 并回放暂存配置。
+// pending 回放与记录 updater 都在锁内完成，并发 apply 必须等回放结束才能
+// 下发，保证更新配置最终生效而不是被旧 pending 覆盖。
 func (c *limiterController) updateControl(u limit.Updater) {
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.updater = u
-	p := c.pending
-	c.pending = nil
-	c.mu.Unlock()
-	// server 就绪，回放订阅期间收到的配置
-	if p != nil {
+	if p := c.pending; p != nil {
+		c.pending = nil
+		// server 就绪，回放订阅期间收到的配置
 		c.applyLimit(u, p)
 	}
 }
