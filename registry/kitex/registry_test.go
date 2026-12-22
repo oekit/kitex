@@ -235,7 +235,10 @@ func TestToInstance(t *testing.T) {
 }
 
 func TestGetLocalIP(t *testing.T) {
-	ip := network.GetPodIP()
+	ip, err := network.GetPodIP()
+	if err != nil {
+		t.Fatalf("GetPodIP() error: %v", err)
+	}
 	if net.ParseIP(ip) == nil {
 		t.Errorf("GetPodIP() returned invalid IP: %q", ip)
 	}
