@@ -2,6 +2,10 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [nacosgov/v0.2.4] — 2026-12-23
+
+- fix(nacosgov): GovernanceConfig.closed 改 atomic.Bool，Close 用 CompareAndSwap 幂等并支持重订阅复位（code_pattern R1 收口）
+
 ## [nacosgov/v0.2.3] — 2026-12-23
 
 - fix(nacosgov): GovernanceConfig Close 改锁+closed 状态幂等，支持 subscribe 复用后二次 Close；limiter 锁内下发防旧值覆盖
