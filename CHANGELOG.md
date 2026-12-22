@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.13.0] — 2026-12-22
+
+- BREAKING(chainmw): ToKitex/ServerContext 返回 endpoint.Middleware 并使用 endpoint.Endpoint（修复文档示例无法通过类型检查；删除未导出别名类型）
+BREAKING(registry/kitex): 删除不可用的导出 ResolverOption 与 NewResolver 的 opts 参数（无导出选项构造器，parity 与 hertz resolver 对齐）
+chore(deps): 适配 core GetPodIP 错误传播 + 地板波（pkg v0.86.0 / logx v0.17.0 / core v0.24.0 / concurrency v0.53.0 / metrics v0.6.0 / nns v0.16.0 / registry v0.12.0 / tracing v0.9.0）
+
 ## [v0.12.1] — 2026-12-20
 
 - fix: WithGovernanceRetryBackoff 显式非法值构造期 fail-fast（此前静默回退 500ms/30s，Option 记账 NewGovernanceConfig 统一上抛）；WithStopWatchdogBudget 三态建模（0=缺省 10s/负=显式禁用/正=自定义，对齐 hertz WithReadyProbeTimeout）（kitex#471）
