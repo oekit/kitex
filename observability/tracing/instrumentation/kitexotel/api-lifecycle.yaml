@@ -25,5 +25,26 @@ packages:
     since: v0.1.0
     reason: Kitex 的 OpenTelemetry tracing/metrics 一键接入（NewServerTracingSuite/NewClientTracingSuite + WithXxx 选项族，kitex-contrib/obs-opentelemetry 桥接）。实测消费方 1 个仓：生产 2 个 import 文件（kitex-examples server/client）——示例正典即以本包为可观测接线契约。判据面成熟：suite 形态承自 ekit v0.34.0 拆分前实现，随嵌套线 v0.1.0 首发以来导出面零已公告 breaking（v0.7.0 仅锁步版本号修复、其后各版均为地板对齐/修复/测试对齐；#282 interface{}→any 为零行为等价重构）⇒ 有真实生产下游且判据面已定型，承诺自嵌套线首版 v0.1.0 起。
 
-# 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
+# symbol 级退役登记（口径单源见 oekit/matrix-tools/docs/api-lifecycle-guide.md §四）。
+# 三个手写选项构造器自 PR #494（2026-12-24）标 // Deprecated:，均由同包
+# 上游 suite 桥接替代（NewClientTracingSuite / NewServerTracingSuite）；
+# 保留一个兼容期，v0.8.0 到期删除（到期未删即门禁红）。
 symbols:
+  - pkg: .
+    symbol: NewClientOptions
+    since: v0.7.20
+    remove: v0.8.0
+    reason: 矩阵内无调用方（P2-2 时期手写 metainfo 透传遗留形态）；与同包 NewClientTracingSuite 桥接的 kitex-contrib/obs-opentelemetry suite 语义重复且覆盖面更窄（缺 W3C 传播/baggage/server 端提取）。新代码用 NewClientTracingSuite，本符号仅为兼容保留一个窗口期（v0.8.0 到期删除）。
+    replacement: github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel.NewClientTracingSuite
+  - pkg: .
+    symbol: NewServerOptions
+    since: v0.7.20
+    remove: v0.8.0
+    reason: 同 NewClientOptions——手写 metainfo 接收遗留形态，矩阵内无调用方；与 NewServerTracingSuite 桥接的上游 suite 语义重复且覆盖面更窄。新代码用 NewServerTracingSuite，本符号仅为兼容保留一个窗口期（v0.8.0 到期删除）。
+    replacement: github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel.NewServerTracingSuite
+  - pkg: .
+    symbol: NewTracingClientOptions
+    since: v0.7.20
+    remove: v0.8.0
+    reason: 手写 OTel 传播链（metainfoCarrier + 自制 middleware）与同包 NewClientTracingSuite 桥接的上游 suite 语义重复且覆盖面更窄（无 baggage/server 端提取），矩阵内无调用方。新代码用 NewClientTracingSuite，本符号仅为兼容保留一个窗口期（v0.8.0 到期删除）。
+    replacement: github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel.NewClientTracingSuite
