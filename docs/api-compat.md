@@ -40,7 +40,7 @@ level / since 逐条一致。
 | 根模块 | `internal/e2e` | Experimental | v0.8.7 | 本仓共用的 kitex e2e 测试基座（startEchoServer，internal 挡外部引用） |
 | 根模块 | `internal/e2e/kitex_gen/kitex/echo` | Experimental | v0.1.0 | Kitex 生成的 echo IDL 代码（e2e 自用生成代码，internal） |
 | 根模块 | `internal/e2e/kitex_gen/kitex/echo/echoservice` | Experimental | v0.1.0 | Kitex 生成的 echoservice 服务桩（e2e 自用生成代码，internal） |
-| nacosgov | `.`（根包） | Experimental | v0.2.1 | Nacos 治理配置族（GovernanceConfig 四类 dataId + Client/ServerSuite + RunWithGovernance） |
+| nacosgov | `.`（根包） | Experimental | v0.2.1 | Nacos 治理配置族（GovernanceConfig 类别 dataId：retry/rpc_timeout/circuit_break/degradation/limit + Client/ServerSuite + RunWithGovernance） |
 | istio | `.`（根包） | Experimental | v0.1.0 | Kitex xDS / Proxyless / Istio 集成桥接（InitXDS/NewXDSClientOption） |
 | observability/tracing/instrumentation/kitexotel | `.`（根包） | Stable | v0.1.0 | Kitex OTel tracing/metrics 一键接入（NewServerTracingSuite/NewClientTracingSuite + 选项族） |
 

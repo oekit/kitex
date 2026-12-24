@@ -32,7 +32,7 @@ const (
 	defaultRetryMax  = 30 * time.Second
 )
 
-// GovernanceConfig 从 Nacos 配置中心加载 Kitex 治理策略（retry/rpc_timeout/circuit_breaker/limiter）
+// GovernanceConfig 从 Nacos 配置中心加载 Kitex 治理策略（retry/rpc_timeout/circuit_breaker/degradation/limiter）
 // 并在配置变更时热更新到 Kitex 运行时。
 //
 // 每类策略对应一个独立的 Nacos 配置项（dataId），格式为：
@@ -40,9 +40,9 @@ const (
 //	客户端策略: {clientService}.{serverService}.{category}
 //	服务端策略: {serverService}.{category}
 //
-// category 可选值: retry, rpc_timeout, circuit_break, limit
-// （degradation 曾经列在这里但从未实现——kitex 内置 client.WithFallback
-// 是它的落地面，见 oekit/kitex 治理面 issue；实现落地前不承诺该类别）
+// category 可选值: retry, rpc_timeout, circuit_break, degradation, limit
+// （degradation 是客户端降级类别，落地面为 kitex client.WithFallback；
+// 配置走 {clientService}.{serverService}.degradation，见 degradation.go 与 #495）
 //
 // # 订阅传输层单源（审计 §1.4）
 //

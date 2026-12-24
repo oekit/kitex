@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 
 	"github.com/cloudwego/kitex/client"
+	"github.com/cloudwego/kitex/pkg/fallback"
 	klimiter "github.com/cloudwego/kitex/pkg/limiter"
 	"github.com/cloudwego/kitex/server"
 	"github.com/oekit/metrics/resilience"
@@ -13,7 +14,7 @@ import (
 	prom "github.com/prometheus/client_golang/prometheus"
 )
 
-// ClientSuite 聚合 Kitex 客户端治理选项（retry + rpc_timeout + circuit_breaker）。
+// ClientSuite 聚合 Kitex 客户端治理选项（retry + rpc_timeout + circuit_breaker + degradation）。
 //
 // 实现 [client.Suite] 接口，可通过 [client.WithSuite] 一行接入。
 type ClientSuite struct {
@@ -85,6 +86,8 @@ type clientSuiteConfig struct {
 	retryEnabled        bool
 	rpcTimeoutEnabled   bool
 	circuitBreakEnabled bool
+	fallbackFn          fallback.Func
+	fallbackReportAsFB  bool
 	metricsReg          prom.Registerer
 	metricsNS           string
 }
@@ -102,6 +105,26 @@ func WithRPCTimeout() ClientSuiteOption {
 // WithCircuitBreaker 启用 circuit_breaker 策略热更新。
 func WithCircuitBreaker() ClientSuiteOption {
 	return func(c *clientSuiteConfig) { c.circuitBreakEnabled = true }
+}
+
+// WithFallback 启用 degradation 类别热更新并注入业务降级函数（#495）。
+//
+// fn 为 kitex fallback.Func 口径的降级响应生成器；Nacos
+// {clientService}.{serverService}.degradation 配置按方法开关决定是否调用 fn
+// （见 [FallbackConfig]）。fn 为 nil 时不启用本类别；启用后 gov 为 nil 与
+// 其他策略同口径构造期 panic fail-fast。
+func WithFallback(fn fallback.Func) ClientSuiteOption {
+	return func(c *clientSuiteConfig) {
+		if fn != nil {
+			c.fallbackFn = fn
+		}
+	}
+}
+
+// WithFallbackReportAsFallback 让降级成功时把指标上报为降级结果
+// （kitex Policy.EnableReportAsFallback，构造期固定开关）。
+func WithFallbackReportAsFallback() ClientSuiteOption {
+	return func(c *clientSuiteConfig) { c.fallbackReportAsFB = true }
 }
 
 // WithMetrics 启用弹性指标（熔断状态/迁移/拒绝/重试，kind="kitex"），
@@ -146,8 +169,8 @@ func NewClientSuite(clientService, serverService string, gov *GovernanceConfig, 
 	var clientOpts []client.Option
 	var closers []func() error
 
-	if gov == nil && (cfg.retryEnabled || cfg.rpcTimeoutEnabled || cfg.circuitBreakEnabled) {
-		panic("kitex: NewClientSuite: governance config 不能为 nil（显式启用了 retry/rpc_timeout/circuit_breaker；构造期 fail-fast，#315）")
+	if gov == nil && (cfg.retryEnabled || cfg.rpcTimeoutEnabled || cfg.circuitBreakEnabled || cfg.fallbackFn != nil) {
+		panic("kitex: NewClientSuite: governance config 不能为 nil（显式启用了 retry/rpc_timeout/circuit_breaker/degradation；构造期 fail-fast，#315）")
 	}
 	if cfg.retryEnabled && gov != nil {
 		opts, closer := withRetry(clientService, serverService, gov)
@@ -171,6 +194,10 @@ func NewClientSuite(clientService, serverService string, gov *GovernanceConfig, 
 		if cbCloser != nil {
 			closers = append(closers, cbCloser)
 		}
+	}
+
+	if cfg.fallbackFn != nil && gov != nil {
+		clientOpts = append(clientOpts, withFallback(clientService, serverService, gov, cfg.fallbackFn, cfg.fallbackReportAsFB)...)
 	}
 
 	return &ClientSuite{opts: clientOpts, closers: closers, serverSvc: serverService}
