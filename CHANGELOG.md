@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.14.1] — 2026-12-25
+
+- - fix(kitexmeta): metainfo 透传缺省传输统一 TTHeaderFramed——此前 TTHeader-only 与本仓规范组合（WithBizErrorBridge/chainmw 口径）混用，同进程两种 thrift 传输组合放大解码层排查成本；服务端解码两侧均支持（flag sniff），对端非 kitex/旧版本按 #503 灰度说明回归；显式 WithTransportProtocol 可覆盖缺省
+
+关联问题单：kitex#503。
+
 ## [nacosgov/v0.2.5] — 2026-12-24
 
 - feat(nacosgov): degradation 类别——Nacos 配置驱动 client.WithFallback 热更（#495）
