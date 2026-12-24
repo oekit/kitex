@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [nacosgov/v0.2.5] — 2026-12-24
+
+- feat(nacosgov): degradation 类别——Nacos 配置驱动 client.WithFallback 热更（#495）
+
+关联问题单：kitex#495。
+
 ## [v0.14.0] — 2026-12-24
 
 - - feat(istio): 聚合 xDS Suite 桥接——NewXDSClientSuite（xDS 路由 RDS + EDS 服务发现 + 动态熔断 + 重试策略一次接入）与 NewXDSServerOption（istiod 服务端限流热更，走 kitex limit.Option.UpdateControl）；旧熔断单面 NewXDSClientOption 保留并标注适用边界，godoc 钉住与 nacosgov 的 mesh/非 mesh 互斥
