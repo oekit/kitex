@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.14.0] — 2026-12-24
+
+- - feat(istio): 聚合 xDS Suite 桥接——NewXDSClientSuite（xDS 路由 RDS + EDS 服务发现 + 动态熔断 + 重试策略一次接入）与 NewXDSServerOption（istiod 服务端限流热更，走 kitex limit.Option.UpdateControl）；旧熔断单面 NewXDSClientOption 保留并标注适用边界，godoc 钉住与 nacosgov 的 mesh/非 mesh 互斥
+- chore(observability/kitexotel): NewClientOptions/NewServerOptions/NewTracingClientOptions 标 Deprecated 指向 NewClientTracingSuite/NewServerTracingSuite（手写 OTel 传播链与上游 suite 桥接语义重复、覆盖面更窄、零调用方，兼容保留）
+- docs: AGENTS.md 版本行 v0.13.0→v0.16.4；nacosgov 类别清单删去从未实现的 degradation（kitex client.WithFallback 落地面另开 issue 追踪 #495）
+
 ## [nacosgov/v0.2.4] — 2026-12-23
 
 - fix(nacosgov): GovernanceConfig.closed 改 atomic.Bool，Close 用 CompareAndSwap 幂等并支持重订阅复位（code_pattern R1 收口）
