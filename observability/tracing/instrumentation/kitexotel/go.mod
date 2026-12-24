@@ -58,7 +58,7 @@ require (
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/oekit/concurrency v0.55.0 // indirect
 	github.com/oekit/logx v0.19.0 // indirect
-	github.com/oekit/pkg v0.88.1 // indirect
+	github.com/oekit/pkg v0.89.1 // indirect
 	github.com/oekit/tracing v0.11.0 // indirect
 	github.com/petermattis/goid v0.0.0-20261217195242-a75ce129392c // indirect
 	github.com/stretchr/testify v1.12.1 // indirect
