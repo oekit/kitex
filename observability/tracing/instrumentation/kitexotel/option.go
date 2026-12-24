@@ -43,6 +43,11 @@ import (
 
 // NewClientOptions 返回启用 metainfo 透传的基础 client options。
 // 业务可在 ctx 通过 metainfo.WithValue 注入自定义 KV,下游 server 端可读。
+//
+// Deprecated: 矩阵内无调用方（P2-2 时期遗留形态）。同包
+// [NewClientTracingSuite] 已桥接 kitex-contrib/obs-opentelemetry 的上游
+// suite（W3C 传播 + TTHeader meta handler + 传输组合一次到位，覆盖
+// baggage 与 server 端提取）——新代码一律用它，本函数仅为兼容保留。
 func NewClientOptions() []client.Option {
 	return []client.Option{
 		client.WithMetaHandler(transmeta.MetainfoClientHandler),
@@ -50,6 +55,8 @@ func NewClientOptions() []client.Option {
 }
 
 // NewServerOptions 返回启用 metainfo 接收的基础 server options。
+//
+// Deprecated: 同 [NewClientOptions]——新代码用 [NewServerTracingSuite]。
 func NewServerOptions() []server.Option {
 	return []server.Option{
 		server.WithMetaHandler(transmeta.MetainfoServerHandler),
@@ -60,6 +67,10 @@ func NewServerOptions() []server.Option {
 // 把 ctx 中的 SpanContext 通过 otel.GetTextMapPropagator() 注入到
 // outgoing metainfo。下游服务用 metainfo.NewIncomingContext 配合
 // propagation.TextMapCarrier 提取并启 span(参考 [P2-3 kitexmeta])。
+//
+// Deprecated: 手写 OTel 传播链（metainfoCarrier + 自制 middleware）与同包
+// [NewClientTracingSuite] 桥接的上游 suite 语义重复且覆盖面更窄（无
+// baggage/server 端提取）——新代码用 [NewClientTracingSuite]。
 func NewTracingClientOptions() []client.Option {
 	opts := NewClientOptions()
 	// metainfo 依赖 TTHeader 传输协议携带(默认协议不上线,见 kitexmeta 同款修复)
