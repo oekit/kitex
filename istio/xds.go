@@ -31,6 +31,7 @@ package istio
 
 import (
 	"github.com/cloudwego/kitex/client"
+	"github.com/cloudwego/kitex/server"
 	"github.com/kitex-contrib/xds"
 	xdsmanager "github.com/kitex-contrib/xds/core/manager"
 	xdssuite "github.com/kitex-contrib/xds/xdssuite"
@@ -93,8 +94,40 @@ func WithXDSServerConfig(cfg *XDSServerConfig) XDSOption {
 //	)
 //
 // 返回 client.Option,业务直接挂到 kitex client 上。
+//
+// ⚠️ 本函数只暴露**熔断单面**。xDS 的路由（RDS）、EDS 服务发现、重试策略
+// 需要聚合形态 [NewXDSClientSuite]（同一依赖内的 xdssuite.NewClientSuite，
+// 路由中间件 + resolver + 熔断 + 重试一次接入）。
 func NewXDSClientOption(opts ...XDSClientOption) client.Option {
 	return xdssuite.NewCircuitBreaker(opts...)
+}
+
+// NewXDSClientSuite 聚合 xDS client suite（xdssuite.NewClientSuite 的桥接）：
+// xDS 路由中间件（RDS）+ EDS 服务发现（NewXDSResolver）+ 动态熔断 + 重试
+// 策略一次接入——proxyless 场景的治理面从「单熔断」补齐到全量热更。
+//
+// 业务用法:
+//
+//	cli, _ := myservice.NewClient("myservice",
+//	    istio.NewXDSClientSuite(),
+//	    ...
+//	)
+//
+// ⚠️ 与 nacosgov 的 retry/CB Suite 并挂存在 kitex「后写覆盖」冲突（两边都
+// 走 WithRetryContainer/WithCircuitBreaker 面）——mesh 与非 mesh 二选一，
+// 不要同时装配。
+func NewXDSClientSuite(opts ...XDSClientOption) client.Suite {
+	return xdssuite.NewClientSuite(opts...)
+}
+
+// NewXDSServerOption 聚合 xDS server option（xdssuite.NewServerOption 的
+// 桥接）：istiod 下发的服务端限流热更（内部走 kitex 内置
+// limit.Option.UpdateControl——与 nacosgov 的 limiterController 同一
+// kitex 面）。此前 server 侧完全未接 xDS，该下发面被整体丢弃。
+//
+// 与 nacosgov 的 limit 面同理互斥：mesh 限流走本 option，非 mesh 走 nacosgov。
+func NewXDSServerOption(opts ...XDSClientOption) server.Option {
+	return xdssuite.NewServerOption(opts...)
 }
 
 // XDSClientOption 是 xds/xdssuite.Option 的 type alias(避免业务

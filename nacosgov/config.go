@@ -40,7 +40,9 @@ const (
 //	客户端策略: {clientService}.{serverService}.{category}
 //	服务端策略: {serverService}.{category}
 //
-// category 可选值: retry, rpc_timeout, circuit_break, limit, degradation
+// category 可选值: retry, rpc_timeout, circuit_break, limit
+// （degradation 曾经列在这里但从未实现——kitex 内置 client.WithFallback
+// 是它的落地面，见 oekit/kitex 治理面 issue；实现落地前不承诺该类别）
 //
 // # 订阅传输层单源（审计 §1.4）
 //
