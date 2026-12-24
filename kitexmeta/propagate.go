@@ -202,6 +202,12 @@ func PropagateClientOption(extractors ...MetaKeyExtractor) []client.Option {
 	return []client.Option{
 		client.WithMiddlewareBuilder(mwb),
 		client.WithMetaHandler(transmeta.MetainfoClientHandler),
-		client.WithTransportProtocol(transport.TTHeader),
+		// TTHeaderFramed（#503）：与本仓规范组合（WithBizErrorBridge /
+		// chainmw 文档口径）统一——此前 TTHeader-only 与规范混用，同进程
+		// 两种 thrift 传输组合放大解码层排查成本。kitex 服务端解码两侧
+		// 均支持（flag sniff）；对端为非 kitex/旧版本时按 issue #503 的
+		// 灰度说明回归。显式传 WithTransportProtocol 可覆盖本缺省
+		// （WithBizErrorBridge 文档已声明的次序语义）。
+		client.WithTransportProtocol(transport.TTHeaderFramed),
 	}
 }
