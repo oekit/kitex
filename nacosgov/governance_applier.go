@@ -6,7 +6,7 @@ import (
 )
 
 // fullSyncApplier 是「JSON 整表 → 容器全量同步」类治理配置的泛型骨架，
-// 收敛 circuit_break / retry / rpc_timeout 三份同构 copy-paste（#185）：
+// 收敛 circuit_break / retry / rpc_timeout / degradation 多份同构 copy-paste（#185/#495）：
 //
 //	parse 解析 → normalize 逐项过滤（可选）→ diff 删除（remove）→
 //	全量应用（apply / applyTable）→ 重建 prev
