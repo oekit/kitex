@@ -18,6 +18,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/cloudwego/thriftgo/parser"
@@ -120,10 +121,16 @@ func (g *generator) run() error {
 	if g.opts.BasePath != "" {
 		g.doc.Servers = []*Server{{URL: g.opts.BasePath}}
 	}
+	seenSvc := map[*parser.Service]bool{}
+	seenFn := map[*parser.Function]bool{}
 	for _, svc := range g.ast.Services {
-		for _, fn := range svc.Functions {
-			if err := g.genFunction(svc, fn); err != nil {
-				return ekiterr.Wrapf(err, "%s.%s", svc.Name, fn.Name)
+		fns, err := g.collectServiceFuncs(svc, seenSvc, seenFn)
+		if err != nil {
+			return err
+		}
+		for _, sf := range fns {
+			if err := g.genFunction(sf.svc, sf.fn); err != nil {
+				return ekiterr.Wrapf(err, "%s.%s", sf.svc.Name, sf.fn.Name)
 			}
 		}
 	}
@@ -154,6 +161,55 @@ func (g *generator) run() error {
 		g.doc.Components.SecuritySchemes = ss
 	}
 	return nil
+}
+
+// serviceFunc 是「声明该方法的 service + 方法」对（继承方法归声明它的
+// 基服务，OperationID/Tags 不随派生服务声明序漂移）。
+type serviceFunc struct {
+	svc *parser.Service
+	fn  *parser.Function
+}
+
+// collectServiceFuncs 收集 svc 及其 extends 链上全部方法（#512）：thrift
+// 语义上派生服务拥有基服务的全部方法，基服务可在本文件或 include 中
+// （跨 include 时 g.ast.Services 不含基服务，此前其路由静默丢失）。
+// seenSvc 防 extends 环；seenFn 按函数指针去重，避免同文件基服务/多派生
+// 服务共享基服务时同名路由重复生成。
+func (g *generator) collectServiceFuncs(svc *parser.Service, seenSvc map[*parser.Service]bool, seenFn map[*parser.Function]bool) ([]serviceFunc, error) {
+	var out []serviceFunc
+	for cur := svc; cur != nil; {
+		if seenSvc[cur] {
+			break
+		}
+		seenSvc[cur] = true
+		for _, fn := range cur.Functions {
+			if seenFn[fn] {
+				continue
+			}
+			seenFn[fn] = true
+			out = append(out, serviceFunc{svc: cur, fn: fn})
+		}
+		if cur.Extends == "" {
+			break
+		}
+		base, err := g.resolveService(cur.Extends)
+		if err != nil {
+			return nil, err
+		}
+		cur = base
+	}
+	return out, nil
+}
+
+// resolveService 解析 extends 引用的基服务（本文件或 include）。
+func (g *generator) resolveService(ref string) (*parser.Service, error) {
+	cu, name := g.splitRef(ref)
+	for _, s := range cu.Services {
+		if s.Name == name {
+			return s, nil
+		}
+	}
+	return nil, ekiterr.Newf("找不到 extends 的基服务 %q", ref)
 }
 
 // genFunction 处理单个 service 方法：识别 api.<verb> 路由并生成 operation。
@@ -219,7 +275,7 @@ func (g *generator) genOperation(svc *parser.Service, fn *parser.Function, verb,
 			if err != nil {
 				return nil, err
 			}
-			applyDefault(s, arg.Default)
+			g.applyDefault(s, arg.Type, arg.Default)
 			params = append(params, &Param{
 				Name:        arg.Name,
 				In:          "query",
@@ -243,7 +299,7 @@ func (g *generator) genOperation(svc *parser.Service, fn *parser.Function, verb,
 			if err != nil {
 				return nil, ekiterr.Wrapf(err, "field %s", f.Name)
 			}
-			applyDefault(s, f.Default)
+			g.applyDefault(s, f.Type, f.Default)
 			// api.query/path/header/cookie 四个 case 逐行同构（#186）：表驱动收敛，
 			// 单一循环内一次扫描同时判存在与取名；新增参数位置（如 api.grpc）
 			// 只加一行 paramKinds 表项。
@@ -272,10 +328,10 @@ func (g *generator) genOperation(svc *parser.Service, fn *parser.Function, verb,
 				if v, ok := annoValue(f.Annotations, "api.form"); ok && v != "" {
 					name = v
 				}
-				decorateSchema(s, desc, f.Default)
+				g.decorateSchema(s, desc, f.Type, f.Default)
 				formProps.Set(name, s)
 				if f.Requiredness == parser.FieldType_Required {
-					formReq = append(formReq, name)
+					formReq = appendRequired(formReq, name)
 				}
 			default:
 				// api.body / api.json / 未标注：GET 兜底 query，其余进 JSON body。
@@ -293,10 +349,10 @@ func (g *generator) genOperation(svc *parser.Service, fn *parser.Function, verb,
 				if jsonProps == nil {
 					jsonProps = NewProperties()
 				}
-				decorateSchema(s, desc, f.Default)
+				g.decorateSchema(s, desc, f.Type, f.Default)
 				jsonProps.Set(name, s)
 				if f.Requiredness == parser.FieldType_Required {
-					jsonReq = append(jsonReq, name)
+					jsonReq = appendRequired(jsonReq, name)
 				}
 			}
 		}
@@ -325,15 +381,24 @@ func (g *generator) genOperation(svc *parser.Service, fn *parser.Function, verb,
 		}
 	}
 
-	// path 参数校验：模板里没有对应 {name} 的 path 参数直接报错——静默生成
-	// 错误文档比失败更糟（手搓脚本的破损面之一）。
+	// path 参数校验（双向）：静默生成错误文档比失败更糟（手搓脚本的破损面
+	// 之一）。正向——已声明的 path 参数必须出现在模板中；反向——模板里的每个
+	// {name} 必须有对应 path 参数（OpenAPI 3.0 要求路径模板表达式必须声明，
+	// #511：此前反方向静默过检）。
 	tpl := openAPIPath(route)
+	pathParams := make(map[string]bool, len(params))
 	for _, p := range params {
 		if p.In != "path" {
 			continue
 		}
 		if !strings.Contains(tpl, "{"+p.Name+"}") {
 			return nil, ekiterr.Newf("path 参数 %q 未出现在路由模板 %q 中", p.Name, tpl)
+		}
+		pathParams[p.Name] = true
+	}
+	for _, name := range pathTemplateVars(tpl) {
+		if !pathParams[name] {
+			return nil, ekiterr.Newf("路由模板 %q 中的路径变量 %q 未声明对应的 path 参数", tpl, name)
 		}
 	}
 	op.Parameters = params
@@ -495,10 +560,10 @@ func (g *generator) structSchema(name string, st *parser.StructLike) *Schema {
 	for _, f := range st.Fields {
 		s, err := g.schemaForType(f.Type)
 		if err == nil {
-			decorateSchema(s, cleanComment(f.ReservedComments), f.Default)
+			g.decorateSchema(s, cleanComment(f.ReservedComments), f.Type, f.Default)
 			props.Set(f.Name, s)
 			if f.Requiredness == parser.FieldType_Required {
-				required = append(required, f.Name)
+				required = appendRequired(required, f.Name)
 			}
 		}
 	}
@@ -693,31 +758,148 @@ func respDesc(fn *parser.Function) string {
 	return "成功响应"
 }
 
+// appendRequired 追加 required 字段名（首次出现保序、重复跳过）：多参数
+// 摊平可能带同名 required 字段，OpenAPI 3.0 要求 required 数组元素唯一
+// （#513：此前 [name name] 违反规范）。
+func appendRequired(list []string, name string) []string {
+	if slices.Contains(list, name) {
+		return list
+	}
+	return append(list, name)
+}
+
+// pathTemplateVars 提取 OpenAPI 路径模板中的 {name} 变量（保序去重）。
+func pathTemplateVars(tpl string) []string {
+	var vars []string
+	seen := map[string]bool{}
+	for {
+		i := strings.IndexByte(tpl, '{')
+		if i < 0 {
+			break
+		}
+		tpl = tpl[i+1:]
+		j := strings.IndexByte(tpl, '}')
+		if j < 0 {
+			break
+		}
+		name := tpl[:j]
+		if name != "" && !seen[name] {
+			seen[name] = true
+			vars = append(vars, name)
+		}
+		tpl = tpl[j+1:]
+	}
+	return vars
+}
+
 // decorateSchema 给请求体属性 schema 补 description 与 default（参数的
 // description 在 Param 层，不重复）。$ref schema 不加描述（OpenAPI 3.0 中
-// $ref 与 siblings 互斥）。
-func decorateSchema(s *Schema, desc string, def *parser.ConstValue) {
-	if s == nil || s.Ref != "" {
+// $ref 与 siblings 互斥）；但枚举字段的默认值必须保住（#510）：用
+// allOf:[$ref] 包裹后再挂 default，既符合规范又不丢默认值。
+func (g *generator) decorateSchema(s *Schema, desc string, t *parser.Type, def *parser.ConstValue) {
+	if s == nil {
+		return
+	}
+	if s.Ref != "" {
+		if bt := g.baseType(t); bt != nil && bt.Category == parser.Category_Enum {
+			if v := g.defaultFor(t, def); v != nil {
+				ref := s.Ref
+				*s = Schema{AllOf: []*Schema{{Ref: ref}}, Default: v}
+			}
+		}
 		return
 	}
 	if s.Description == "" && desc != "" {
 		s.Description = desc
 	}
-	applyDefault(s, def)
+	g.applyDefault(s, t, def)
 }
 
 // applyDefault 只补 default（参数路径用：description 已在 Param 层）。
-func applyDefault(s *Schema, def *parser.ConstValue) {
+func (g *generator) applyDefault(s *Schema, t *parser.Type, def *parser.ConstValue) {
 	if s == nil || s.Ref != "" {
 		return
 	}
-	if v := constToAny(def); v != nil {
+	if v := g.defaultFor(t, def); v != nil {
 		s.Default = v
 	}
 }
 
+// defaultFor 按目标类型把 thrift 默认值收敛成符合 schema 类型的 JSON 值
+// （#510）：thriftgo 把 bool 字面量（true/false）与 enum 值引用
+// （Status.ACTIVE）都解析为 ConstIdentifier，原样 unquote 会输出字符串
+// "true"/"Status.ACTIVE"——按目标类型收敛为 bool / enum 数值。
+func (g *generator) defaultFor(t *parser.Type, def *parser.ConstValue) any {
+	if def == nil || def.TypedValue == nil {
+		return nil
+	}
+	bt := g.baseType(t)
+	if def.Type == parser.ConstType_ConstIdentifier && def.TypedValue.Identifier != nil {
+		ident := unquote(*def.TypedValue.Identifier)
+		if bt != nil {
+			switch bt.Category {
+			case parser.Category_Bool:
+				switch ident {
+				case "true":
+					return true
+				case "false":
+					return false
+				}
+			case parser.Category_Enum:
+				if e, err := g.resolveEnum(bt); err == nil {
+					if v, ok := enumValueByName(e, ident); ok {
+						return v
+					}
+				}
+			}
+		}
+		return ident
+	}
+	if def.Type == parser.ConstType_ConstList && bt != nil &&
+		(bt.Category == parser.Category_List || bt.Category == parser.Category_Set) {
+		out := make([]any, 0, len(def.TypedValue.List))
+		for _, item := range def.TypedValue.List {
+			if v := g.defaultFor(bt.ValueType, item); v != nil {
+				out = append(out, v)
+			}
+		}
+		return out
+	}
+	return constToAny(def)
+}
+
+// baseType 解引用 typedef 链（含跨文件 typedef），带深度上限防畸形环。
+func (g *generator) baseType(t *parser.Type) *parser.Type {
+	for i := 0; t != nil && i < 64; i++ {
+		td, ok := g.resolveTypedef(t)
+		if !ok {
+			return t
+		}
+		t = td.Type
+	}
+	return t
+}
+
+// enumValueByName 按枚举值名查数值；ident 可为 "Status.ACTIVE" /
+// "module.Status.ACTIVE" / "ACTIVE"，取最后一段匹配。
+func enumValueByName(e *parser.Enum, ident string) (int64, bool) {
+	if e == nil {
+		return 0, false
+	}
+	name := ident
+	if i := strings.LastIndex(name, "."); i >= 0 {
+		name = name[i+1:]
+	}
+	for _, v := range e.Values {
+		if v.Name == name {
+			return v.Value, true
+		}
+	}
+	return 0, false
+}
+
 // constToAny 把 thrift ConstValue 转 OpenAPI default（标量与列表；map 默认值
-// 罕见，跳过）。
+// 罕见，跳过）。类型相关收敛见 defaultFor。
 func constToAny(cv *parser.ConstValue) any {
 	if cv == nil || cv.TypedValue == nil {
 		return nil
@@ -752,12 +934,46 @@ func constToAny(cv *parser.ConstValue) any {
 	return nil
 }
 
-// unquote 去掉字面量的引号（thriftgo 保留原文）。
+// unquote 去掉字面量的引号并解码常见转义序列（thriftgo 保留原文：源码
+// "line1\nline2" 的 Literal 仍是字面反斜杠形态；OpenAPI default 应为实际
+// 字符，否则按文档取值拿到的是转义原文，#510）。
 func unquote(s string) string {
 	if len(s) >= 2 {
 		if (s[0] == '"' && s[len(s)-1] == '"') || (s[0] == '\'' && s[len(s)-1] == '\'') {
-			return s[1 : len(s)-1]
+			s = s[1 : len(s)-1]
 		}
 	}
-	return s
+	return unescapeLiteral(s)
+}
+
+// unescapeLiteral 解码 thrift 字符串字面量里的转义序列（\n \t \r \\ \" \' \0）。
+func unescapeLiteral(s string) string {
+	if !strings.ContainsRune(s, '\\') {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		if s[i] != '\\' || i+1 >= len(s) {
+			b.WriteByte(s[i])
+			continue
+		}
+		i++
+		switch s[i] {
+		case 'n':
+			b.WriteByte('\n')
+		case 't':
+			b.WriteByte('\t')
+		case 'r':
+			b.WriteByte('\r')
+		case '0':
+			b.WriteByte(0)
+		case '\\', '"', '\'':
+			b.WriteByte(s[i])
+		default:
+			b.WriteByte('\\')
+			b.WriteByte(s[i])
+		}
+	}
+	return b.String()
 }

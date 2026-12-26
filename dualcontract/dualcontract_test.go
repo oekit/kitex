@@ -284,3 +284,67 @@ func TestShapeOf_RequiredKnown(t *testing.T) {
 		}
 	}
 }
+
+// TestDiffShapes_AnonymousStructDrift 回归（#509）：匿名 struct 字段内部
+// 形状漂移必须检出。normalizeType 此前对匿名 struct 返回 reflect.Type.Name()
+// 空串 ⇒ 两侧都归一成 "" 恒等，字段增删/类型变化静默漏报。
+func TestDiffShapes_AnonymousStructDrift(t *testing.T) {
+	type httpAnonReq struct {
+		UID   int64 `json:"uid"`
+		Extra struct {
+			A string `json:"a"`
+		} `json:"extra"`
+	}
+	type rpcAnonReq struct {
+		UID   int64 `thrift:"uid,1,required"`
+		Extra struct {
+			B int64 `thrift:"b,2,required"`
+		} `json:"extra"`
+	}
+	type httpSameNameDiffType struct {
+		Extra struct {
+			A string `json:"a"`
+		} `json:"extra"`
+	}
+	type rpcSameNameDiffType struct {
+		Extra struct {
+			A int64 `thrift:"a,1,required"`
+		} `json:"extra"`
+	}
+
+	for name, tc := range map[string]struct{ httpReq, rpcReq any }{
+		"字段集不同":    {httpAnonReq{}, rpcAnonReq{}},
+		"同名字段类型不同": {httpSameNameDiffType{}, rpcSameNameDiffType{}},
+	} {
+		diffs := DiffShapes(tc.httpReq, tc.rpcReq)
+		found := false
+		for _, d := range diffs {
+			if d.Field == "extra" && d.Kind == DiffTypeMismatch {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s：匿名 struct 内部形状漂移未被检出，diffs = %v", name, diffs)
+		}
+	}
+}
+
+// TestDiffShapes_AnonymousStructAligned 回归（#509）：匿名 struct 内部形状
+// 一致时（字段声明序/tag 风格不同但归一化传输名与类型相同）不得误报。
+func TestDiffShapes_AnonymousStructAligned(t *testing.T) {
+	type httpReq struct {
+		Extra struct {
+			A string `json:"a"`
+			B int64  `json:"b"`
+		} `json:"extra"`
+	}
+	type rpcReq struct {
+		Extra struct {
+			B int64  `thrift:"b,2,required"`
+			A string `thrift:"a,1,optional"`
+		} `thrift:"extra,1,optional"`
+	}
+	if diffs := DiffShapes(httpReq{}, rpcReq{}); len(diffs) != 0 {
+		t.Errorf("匿名 struct 形状一致不应有差异，diffs = %v", diffs)
+	}
+}

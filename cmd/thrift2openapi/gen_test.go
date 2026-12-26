@@ -614,3 +614,273 @@ func TestGenerate_ExtraRoutes(t *testing.T) {
 		}
 	}
 }
+
+// TestGenerate_DefaultsTyped 回归（#510）：bool 字面量默认值输出 JSON bool、
+// enum 标识符默认值解析为数值（$ref 经 allOf 包裹挂 default）、字符串转义
+// 序列解码为实际字符。
+func TestGenerate_DefaultsTyped(t *testing.T) {
+	dir := t.TempDir()
+	idl := filepath.Join(dir, "defaults.thrift")
+	content := `
+namespace go probe
+
+enum Status {
+  ACTIVE = 0
+  INACTIVE = 1
+}
+
+struct Req {
+  1: required bool ok = true,
+  2: optional bool off = false,
+  3: optional Status st = Status.ACTIVE,
+  4: optional i64 num = 42,
+  5: optional string name = "hello",
+  6: optional list<string> tags = ["a", "b"],
+  7: optional string esc = "line1\nline2\ttab",
+}
+
+service Svc {
+  string GetThing(1: Req req) (api.post = "/things"),
+}
+`
+	if err := os.WriteFile(idl, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ast, err := parseIDL(idl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := Generate(ast, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pi := doc.Paths.items["/things"]
+	if pi == nil || pi.Post == nil {
+		t.Fatal("路由 /things 未生成")
+	}
+	body := pi.Post.RequestBody.Content.items["application/json"].Schema
+	if got := body.Properties.Get("ok").Default; got != true {
+		t.Errorf("bool ok default = %#v（%T），want true", got, got)
+	}
+	if got := body.Properties.Get("off").Default; got != false {
+		t.Errorf("bool off default = %#v（%T），want false", got, got)
+	}
+	st := body.Properties.Get("st")
+	if got, ok := st.Default.(int64); !ok || got != 0 {
+		t.Errorf("enum st default = %#v（%T），want int64(0)", st.Default, st.Default)
+	}
+	if len(st.AllOf) != 1 || st.AllOf[0].Ref != "#/components/schemas/Status" {
+		t.Errorf("enum st 应以 allOf 包裹 $ref 并保留 default，got %+v", st)
+	}
+	if got := body.Properties.Get("num").Default; got != int64(42) {
+		t.Errorf("num default = %#v，want 42", got)
+	}
+	if got := body.Properties.Get("name").Default; got != "hello" {
+		t.Errorf("name default = %#v，want hello", got)
+	}
+	if got := body.Properties.Get("esc").Default; got != "line1\nline2\ttab" {
+		t.Errorf("esc default = %#v，want 解码后的换行/制表符", got)
+	}
+	if _, yerr := marshalYAMLDoc(doc); yerr != nil {
+		t.Errorf("YAML 序列化失败（allOf/default）: %v", yerr)
+	}
+	if _, jerr := marshalJSONDoc(doc); jerr != nil {
+		t.Errorf("JSON 序列化失败（allOf/default）: %v", jerr)
+	}
+}
+
+// TestGenerate_PathTemplateVarsBidirectional 回归（#511）：路径模板变量与
+// path 参数必须双向匹配——模板有 {id} 而无对应 api.path 参数必须报错；
+// 双向齐全则正常生成。
+func TestGenerate_PathTemplateVarsBidirectional(t *testing.T) {
+	dir := t.TempDir()
+	missing := filepath.Join(dir, "missing.thrift")
+	missingSrc := `
+namespace go probe
+
+struct GetUserReq {
+  1: optional string name (api.query = "name"),
+}
+
+service Svc {
+  string GetUser(1: GetUserReq req) (api.get = "/users/:id"),
+}
+`
+	if werr := os.WriteFile(missing, []byte(missingSrc), 0o644); werr != nil {
+		t.Fatal(werr)
+	}
+	ast, err := parseIDL(missing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, gerr := Generate(ast, Options{}); gerr == nil {
+		t.Fatal("模板变量 {id} 无对应 path 参数必须报错（OpenAPI 3.0 要求声明）")
+	} else if !strings.Contains(gerr.Error(), "id") {
+		t.Errorf("错误信息应指明缺失的模板变量 id，got: %v", gerr)
+	}
+
+	okIDL := filepath.Join(dir, "ok.thrift")
+	okSrc := `
+namespace go probe
+
+struct Req {
+  1: required i64 org_id (api.path = "org"),
+  2: required i64 uid (api.path = "id"),
+}
+
+service Svc {
+  void Get(1: Req req) (api.get = "/orgs/:org/users/:id"),
+}
+`
+	if werr := os.WriteFile(okIDL, []byte(okSrc), 0o644); werr != nil {
+		t.Fatal(werr)
+	}
+	ast, err = parseIDL(okIDL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := Generate(ast, Options{})
+	if err != nil {
+		t.Fatalf("双向匹配的路由不应报错: %v", err)
+	}
+	pi := doc.Paths.items["/orgs/{org}/users/{id}"]
+	if pi == nil || pi.Get == nil {
+		t.Fatal("多变量模板路由未生成")
+	}
+	var pathCount int
+	for _, p := range pi.Get.Parameters {
+		if p.In == "path" {
+			pathCount++
+		}
+	}
+	if pathCount != 2 {
+		t.Errorf("path 参数数量 = %d，want 2", pathCount)
+	}
+}
+
+// TestGenerate_ServiceExtendsIncludesBaseRoutes 回归（#512）：跨 include 的
+// extends 基服务路由必须进文档（此前基服务不在 g.ast.Services 里，全部
+// 静默丢失）。
+func TestGenerate_ServiceExtendsIncludesBaseRoutes(t *testing.T) {
+	dir := t.TempDir()
+	baseSrc := `
+namespace go base
+
+service BaseSvc {
+  string Ping(1: string msg) (api.get = "/ping"),
+  string Echo(1: string msg) (api.post = "/echo"),
+}
+`
+	if err := os.WriteFile(filepath.Join(dir, "base.thrift"), []byte(baseSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mainSrc := `
+namespace go main
+
+include "base.thrift"
+
+service ImplSvc extends base.BaseSvc {
+  string Own(1: string msg) (api.get = "/own"),
+}
+`
+	mainIDL := filepath.Join(dir, "main.thrift")
+	if err := os.WriteFile(mainIDL, []byte(mainSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ast, err := parseIDL(mainIDL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := Generate(ast, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"/ping", "/echo", "/own"} {
+		if !pathExists(doc, want) {
+			t.Errorf("extends 继承/自有路由 %s 应出现在文档中（got %v）", want, doc.Paths.keys)
+		}
+	}
+	if op := doc.Paths.items["/ping"].Get; op == nil || op.OperationID != "BaseSvc.Ping" {
+		t.Errorf("继承路由归声明它的基服务，operationId = %+v", op)
+	}
+}
+
+// TestGenerate_ServiceExtendsSameFileNoDuplicate 回归（#512）：同文件 extends
+// 基服务路由只生成一次，不因派生服务重复覆盖。
+func TestGenerate_ServiceExtendsSameFileNoDuplicate(t *testing.T) {
+	dir := t.TempDir()
+	idl := filepath.Join(dir, "same.thrift")
+	content := `
+namespace go probe
+
+service Base {
+  void ping() (api.get = "/sping"),
+}
+
+service Impl extends Base {
+  void own() (api.get = "/sown"),
+}
+`
+	if err := os.WriteFile(idl, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ast, err := parseIDL(idl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := Generate(ast, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"/sping", "/sown"} {
+		if !pathExists(doc, want) {
+			t.Errorf("路由 %s 缺失", want)
+		}
+	}
+	if op := doc.Paths.items["/sping"].Get; op == nil || op.OperationID != "Base.ping" {
+		t.Errorf("/sping 应由声明它的基服务只生成一次，got %+v", op)
+	}
+}
+
+// TestGenerate_DuplicateRequiredDeduped 回归（#513）：多参数含同名 required
+// 字段时 required 数组不得重复（OpenAPI 3.0 要求唯一），保持首现序。
+func TestGenerate_DuplicateRequiredDeduped(t *testing.T) {
+	dir := t.TempDir()
+	idl := filepath.Join(dir, "dup.thrift")
+	content := `
+namespace go probe
+
+struct Common {
+  1: required string name,
+  2: optional string note,
+}
+
+struct Form {
+  1: required string name (api.form = "name"),
+}
+
+service Svc {
+  string Get(1: Common a, 2: Common b) (api.post = "/d"),
+  void Upload(1: Form a, 2: Form b) (api.post = "/f"),
+}
+`
+	if err := os.WriteFile(idl, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ast, err := parseIDL(idl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := Generate(ast, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jsonSchema := doc.Paths.items["/d"].Post.RequestBody.Content.items["application/json"].Schema
+	if got := strings.Join(jsonSchema.Required, ","); got != "name" {
+		t.Errorf("JSON body required = %q，want 去重后的 name", got)
+	}
+	formSchema := doc.Paths.items["/f"].Post.RequestBody.Content.items["multipart/form-data"].Schema
+	if got := strings.Join(formSchema.Required, ","); got != "name" {
+		t.Errorf("form required = %q，want 去重后的 name", got)
+	}
+}

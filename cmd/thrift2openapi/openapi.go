@@ -266,6 +266,7 @@ type Schema struct {
 	Nullable             bool        `yaml:"nullable,omitempty" json:"nullable,omitempty"`
 	UniqueItems          bool        `yaml:"uniqueItems,omitempty" json:"uniqueItems,omitempty"`
 	Enum                 []any       `yaml:"enum,omitempty" json:"enum,omitempty"`
+	AllOf                []*Schema   `yaml:"allOf,omitempty" json:"allOf,omitempty"`
 	Items                *Schema     `yaml:"items,omitempty" json:"items,omitempty"`
 	Properties           *Properties `yaml:"properties,omitempty" json:"properties,omitempty"`
 	AdditionalProperties *Schema     `yaml:"additionalProperties,omitempty" json:"additionalProperties,omitempty"`
