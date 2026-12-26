@@ -57,7 +57,7 @@ require (
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/oekit/concurrency v0.55.0 // indirect
-	github.com/oekit/logx v0.19.0 // indirect
+	github.com/oekit/logx v0.19.1 // indirect
 	github.com/oekit/pkg v0.90.0 // indirect
 	github.com/oekit/tracing v0.11.0 // indirect
 	github.com/petermattis/goid v0.0.0-20261217195242-a75ce129392c // indirect
