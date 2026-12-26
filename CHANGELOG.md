@@ -2,6 +2,18 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [cmd/thrift2openapi/v0.1.2] — 2026-12-26
+
+- 修复 kitex 嵌套模块 istio 的 InitXDS sync.Once 钉死首调错误（#514）与 cmd/thrift2openapi 的 bool/enum 默认值、模板变量校验、extends 路由、required 重复（#510–#513）；补发此前漏发的嵌套 tag（#519）
+
+关联问题单：kitex#519。
+
+## [istio/v0.7.2] — 2026-12-26
+
+- 修复 kitex 嵌套模块 istio 的 InitXDS sync.Once 钉死首调错误（#514）与 cmd/thrift2openapi 的 bool/enum 默认值、模板变量校验、extends 路由、required 重复（#510–#513）；补发此前漏发的嵌套 tag（#519）
+
+关联问题单：kitex#519。
+
 ## [v0.14.2] — 2026-12-26
 
 - 修复 dualcontract 匿名 struct 形状漂移漏报；thrift2openapi 支持 bool/enum 默认值、路径模板反向校验、service extends 跨 include 路由继承与 required 去重；istio.InitXDS 首次失败后可重试恢复（#508 #509 #510 #511 #512 #513 #514）
