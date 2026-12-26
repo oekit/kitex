@@ -62,3 +62,29 @@ func TestInitXDS_MissingEnvErrors(t *testing.T) {
 		t.Errorf("error should mention missing env, got: %v", err)
 	}
 }
+
+// TestInitXDS_FailureIsRetryable 回归（#514）：首次失败后错误不得被
+// sync.Once 永久钉死——补齐首个缺失的 bootstrap 环境变量后重试，必须重新
+// 进入 xds.Init（错误推进到下一个缺失项 POD_NAME）；若错误被钉死则仍报
+// POD_NAMESPACE。
+func TestInitXDS_FailureIsRetryable(t *testing.T) {
+	for _, k := range []string{"POD_NAMESPACE", "POD_NAME", "INSTANCE_IP"} {
+		t.Setenv(k, "")
+	}
+	err1 := InitXDS(WithXDSServerAddress("127.0.0.1:1"))
+	if err1 == nil {
+		t.Fatal("InitXDS without K8s bootstrap env should return error")
+	}
+	if !strings.Contains(err1.Error(), "POD_NAMESPACE") {
+		t.Fatalf("首次错误应报 POD_NAMESPACE 缺失，got: %v", err1)
+	}
+
+	t.Setenv("POD_NAMESPACE", "default")
+	err2 := InitXDS(WithXDSServerAddress("127.0.0.1:1"))
+	if err2 == nil {
+		t.Fatal("POD_NAME/INSTANCE_IP 仍缺失，重试应继续报错")
+	}
+	if !strings.Contains(err2.Error(), "POD_NAME") {
+		t.Errorf("重试未重新进入 xds.Init（错误应推进到 POD_NAME 缺失），got: %v", err2)
+	}
+}

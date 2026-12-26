@@ -24,7 +24,8 @@
 // 设计选择:
 //   - xds 是 kitex 专属(对 hertz 没用,hertz 用 hertz-contrib/mesh 适配
 //     istio,本仓库暂不桥接)
-//   - Init 幂等:多次调用安全(实际只第一次生效,后续返回 nil)
+//   - Init 幂等:首次成功后多次调用安全(后续返回 nil);失败不钉死错误,
+//     修正 bootstrap 环境后重试可再次进入 xds.Init(#514)
 //
 // 生命周期: Experimental
 package istio
@@ -46,7 +47,9 @@ type XDSServerConfig = xdsmanager.XDSServerConfig
 type XDSOption = xdsmanager.Option
 
 // InitXDS 初始化 xDS 资源管理器(连 istiod 拉 LDS/RDS/CDS/EDS)。
-// 业务需在启动 Kitex server/client 之前调一次;多次调安全(幂等)。
+// 业务需在启动 Kitex server/client 之前调一次;多次调安全(幂等):
+// 首次成功后后续调用直接返回 nil;首次失败不会被钉死(#514),调用方
+// 可在 bootstrap 环境就绪后重试(每次重试都会重新进入 xds.Init)。
 //
 // ⚠️ 行为语义(2026-09-06 实测修正,勿想当然):
 //   - 构造期要求 K8s bootstrap 环境变量(POD_NAMESPACE/POD_NAME/
@@ -56,17 +59,30 @@ type XDSOption = xdsmanager.Option
 //     地址务必正确,开发环境无 istiod 时不要调用。
 //
 // 官方依据: kitex-contrib/xds README + 源码
-// initOnce 串行化 xds.Init：上游 xds.Init 的幂等是 check-then-act
+// initMu 串行化 xds.Init：上游 xds.Init 的幂等是 check-then-act
 // （XDSInited 检查与 SetXDSResourceManager 之间无互斥），并发调用会各自
 // 建一个 ADS 连接 + 常驻 cleaner goroutine，其中一个被上游静默丢弃——
-// 连接与 goroutine 泄漏。多 Init 只保留首个结果。
-var initOnce sync.Once
-
-var initXDSErr error
+// 连接与 goroutine 泄漏。
+//
+// 只有**成功**初始化才置 initDone 钉住（后续调用直接返回 nil）；失败不
+// 钉死错误（#514）——此前 sync.Once 会把首次 error 永久固定，bootstrap
+// 环境就绪后再调也无法恢复，与「多次调用安全」的文档承诺矛盾。
+var (
+	initMu   sync.Mutex
+	initDone bool
+)
 
 func InitXDS(opts ...XDSOption) error {
-	initOnce.Do(func() { initXDSErr = xds.Init(opts...) })
-	return initXDSErr
+	initMu.Lock()
+	defer initMu.Unlock()
+	if initDone {
+		return nil
+	}
+	if err := xds.Init(opts...); err != nil {
+		return err
+	}
+	initDone = true
+	return nil
 }
 
 // WithXDSServerAddress 透传 kitex-contrib/xds.WithXDSServerAddress。

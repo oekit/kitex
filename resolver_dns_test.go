@@ -41,14 +41,18 @@ func TestNewDNSResolver_NameReturnsDNS(t *testing.T) {
 	}
 }
 
-// TestNewDNSResolver_ResolveInvalidHost 验证 Resolve 在无效 host 上返回 error
+// TestNewDNSResolver_ResolveInvalidHost 验证 Resolve 在无效 target 上返回 error
 // (而不是 panic)。
+//
+// 用空 target/缺端口/多冒号等**格式非法**的确定性失败分支,不依赖系统 DNS
+// 对 .invalid 返回 NXDOMAIN——fake-ip/通配 DNS 环境(clash/mihomo 等)会把
+// 不存在的域名解析成假 IP,让 DNS 依赖型断言假红(#508)。
 func TestNewDNSResolver_ResolveInvalidHost(t *testing.T) {
 	r := NewDNSResolver()
-	// 故意用不存在的 host,期望返回 error
-	_, err := r.Resolve(context.Background(), "this-host-does-not-exist.invalid:9999")
-	if err == nil {
-		t.Error("expected error for invalid host")
+	for _, target := range []string{"", "localhost:", "too:many:colons"} {
+		if _, err := r.Resolve(context.Background(), target); err == nil {
+			t.Errorf("Resolve(%q) 应返回 error(无效 target 确定性失败分支,#508)", target)
+		}
 	}
 }
 

@@ -62,7 +62,7 @@ type FieldShape struct {
 	// 双 IDL 应保持同名（漂移检测要的就是暴露不一致）。
 	Name string
 	// Type 是归一化类型（int64/string/[]int64/map[string]int64/自定义名；
-	// 指针解引用后比较）。
+	// 匿名 struct 展开为 struct{...} 字段形状串；指针解引用后比较）。
 	Type string
 	// Required 表示 requiredness 是否 required（thrift tag "required"，或
 	// json tag 手写 ",required" 注解）。
@@ -180,10 +180,33 @@ func normalizeType(t reflect.Type) string {
 	case reflect.String:
 		return "string"
 	case reflect.Struct:
-		return t.Name()
+		if name := t.Name(); name != "" {
+			return name
+		}
+		// 匿名 struct 的 reflect.Type.Name() 为空串：直接返回会让两侧任意
+		// 匿名 struct 都归一成 "" 而恒等，字段内部形状漂移被静默漏报（#509）。
+		return anonymousStructType(t)
 	default:
 		return t.String()
 	}
+}
+
+// anonymousStructType 把匿名 struct 展开为确定性形状串：导出字段按归一化
+// 传输名（thrift tag → json tag → Go 字段名）+ 归一化类型展开，字段按名
+// 排序（声明序不同不算形状漂移）。命名 struct 仍只比较类型名，不展开——
+// 类型身份即契约边界。
+func anonymousStructType(t reflect.Type) string {
+	parts := make([]string, 0, t.NumField())
+	for i := range t.NumField() {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		name, _, _ := tagNameAndRequired(f)
+		parts = append(parts, name+" "+normalizeType(f.Type))
+	}
+	slices.Sort(parts)
+	return "struct{" + strings.Join(parts, ";") + "}"
 }
 
 // DiffKind 是差异类别。
