@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.14.2] — 2026-12-26
+
+- 修复 dualcontract 匿名 struct 形状漂移漏报；thrift2openapi 支持 bool/enum 默认值、路径模板反向校验、service extends 跨 include 路由继承与 required 去重；istio.InitXDS 首次失败后可重试恢复（#508 #509 #510 #511 #512 #513 #514）
+
+关联问题单：kitex#508、kitex#509、kitex#510、kitex#511、kitex#512、kitex#513、kitex#514。
+
 ## [observability/tracing/instrumentation/kitexotel/v0.7.20] — 2026-12-25
 
 - build(kitexotel): 父模块地板随 kitex v0.14.1 同 train 升版（audit 2026-12-25：嵌套 go.mod 地板 v0.14.0 → v0.14.1；零 API 变化，patch 段）
