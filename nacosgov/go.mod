@@ -15,11 +15,11 @@ require (
 	github.com/bytedance/gopkg v0.1.4
 	github.com/cloudwego/kitex v0.16.4
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6
-	github.com/oekit/concurrency v0.55.0
-	github.com/oekit/core v0.25.0
+	github.com/oekit/concurrency v0.55.2
+	github.com/oekit/core v0.25.2
 	github.com/oekit/logx v0.19.1
-	github.com/oekit/metrics v0.8.0
-	github.com/oekit/pkg v0.90.0
+	github.com/oekit/metrics v0.8.1
+	github.com/oekit/pkg v0.91.0
 	github.com/oekit/registry/nacos v0.4.2
 	github.com/prometheus/client_golang v1.25.0
 )
