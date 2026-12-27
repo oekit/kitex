@@ -155,9 +155,9 @@ func WithMetrics(reg prom.Registerer, namespace string) ClientSuiteOption {
 //
 // 使用方式：
 //
-//	suite := kitex.NewClientSuite("my-service", "echo-service", gov,
-//	    kitex.WithRetry(),
-//	    kitex.WithRPCTimeout(),
+//	suite := nacosgov.NewClientSuite("my-service", "echo-service", gov,
+//	    nacosgov.WithRetry(),
+//	    nacosgov.WithRPCTimeout(),
 //	)
 //	cli, _ := echo.NewClient("echo-service", client.WithSuite(suite))
 func NewClientSuite(clientService, serverService string, gov *GovernanceConfig, opts ...ClientSuiteOption) *ClientSuite {
@@ -236,7 +236,7 @@ func WithLimitReporter(r klimiter.LimitReporter) ServerSuiteOption {
 //
 // 使用方式：
 //
-//	suite := kitex.NewServerSuite("echo-service", gov, kitex.WithLimiter())
+//	suite := nacosgov.NewServerSuite("echo-service", gov, nacosgov.WithLimiter())
 //	svr := echo.NewServer(new(Impl), server.WithSuite(suite))
 func NewServerSuite(serverService string, gov *GovernanceConfig, opts ...ServerSuiteOption) *ServerSuite {
 	cfg := &serverSuiteConfig{}

@@ -11,7 +11,7 @@
 //
 // # 用法
 //
-//	nnsc := nns.New(cfg, nns.WithMockMode(true))
+//	nnsc := nns.NewWithProvider([]nns.NNSOption{nns.WithMockMode(true)}, provider)
 //	err := nnsc.Init(ctx, "my-service", []string{"dep-service"})
 //
 //	// Kitex client 带 NNS 服务发现
