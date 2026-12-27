@@ -71,6 +71,37 @@ import (
 // 重试容器(含 nacosgov.NewClientSuite 的 Nacos 热更 retry,kitex#376 起随嵌套模块 github.com/oekit/kitex/nacosgov)同样消费该谓词,组合时
 // 按同一口径排除 *BizError。
 //
+// # ⚠️ 与服务级熔断(client.WithCircuitBreaker)组合时业务错误会触发跳闸(#522)
+//
+// kitex 的服务级熔断 CBSuite.ServiceCBMW 位于 middleware 链**外层**:bridge
+// 把类型化业务错误改写成非 nil *BizError 后,默认错误分类
+// circuitbreak.ErrorTypeOnServiceLevel 对非 nil、非 timeout、非 ignoreErrTypes
+// 的错误一律判 TypeFailure ⇒ 每个业务失败都被记一次 panel.Fail。默认阈值
+// ErrRate=0.5 / MinSample=200 下,业务错误密集的合法负载(校验失败/余额不足
+// 占比高)攒满样本后会把整个下游打成 ErrCircuitBreak 全量拒流。
+//
+// 同用 client.WithCircuitBreaker 时必须换用对业务错误友好的服务级错误分类:
+//
+//	cbs := kitex.NewBizErrorAwareCBSuite(circuitbreak.RPCInfo2Key)
+//	cli, err := myservice.NewClient("myservice",
+//	    kitex.WithBizErrorBridge(),
+//	    client.WithCircuitBreaker(cbs),
+//	)
+//
+// 或自行构造 CBSuite 并传 circuitbreak.WithServiceGetErrorType(kitex.BizErrorAwareErrorType)。
+// ⚠️ 用 circuitbreak.WithWrappedServiceGetErrorType 包自定义谓词**无效**:
+// WrapErrorTypeFunc 只在原谓词返回 TypeSuccess 时才调用自定义谓词,而
+// ErrorTypeOnServiceLevel 对非 nil 的 *BizError 已返回 TypeFailure。
+//
+// 分类口径:仅「类型化业务错误」(错误链含 kerrors.BizStatusErrorIface)记
+// TypeIgnorable;bridge 同样把 timeout / 无实例 / ACL / overlimit /
+// DetailedError 改写成 *BizError,这些链路错误必须继续计入熔断失败率(委托
+// ErrorTypeOnServiceLevel),不能按 *BizError 一刀切忽略。
+//
+// 本 option 在构造期(TailOption,与 #315 同一探测点)用合成 BizError 探测
+// o.CBSuite 的服务级错误分类谓词,命中 TypeFailure/TypeTimeout(含默认
+// NewCBSuite)即告警一次;探测不会打挂构造。
+//
 // # TTHeader 传输前提(#94)
 //
 // 类型化 BizStatusError 经 TTHeader biz-status 头 + 双侧 transmeta meta handler
@@ -118,6 +149,7 @@ func WithBizErrorBridge() client.Option {
 		// 此时检测才能覆盖完整组合（#315）。
 		o.TailOptions = append(o.TailOptions, client.Option{F: func(o *client.Options, di *utils.Slice) {
 			warnBizErrorRetryConflict(o)
+			warnBizErrorCBConflict(o)
 		}})
 	}}
 }
