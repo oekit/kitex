@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.15.0] — 2026-12-27
+
+- 新增 BizErrorAwareErrorType 与 NewBizErrorAwareCBSuite：仅忽略类型化业务错误，链路错误照常计入熔断，并带构造期告警（#522）
+
+关联问题单：kitex#522。
+
 ## [cmd/thrift2openapi/v0.1.2] — 2026-12-26
 
 - 修复 kitex 嵌套模块 istio 的 InitXDS sync.Once 钉死首调错误（#514）与 cmd/thrift2openapi 的 bool/enum 默认值、模板变量校验、extends 路由、required 重复（#510–#513）；补发此前漏发的嵌套 tag（#519）
