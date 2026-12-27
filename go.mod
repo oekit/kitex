@@ -8,12 +8,12 @@ require (
 	github.com/cloudwego/kitex v0.16.4
 	github.com/kitex-contrib/monitor-prometheus v0.2.0
 	github.com/kitex-contrib/resolver-dns v0.1.0
-	github.com/oekit/bootstrap v0.9.4
-	github.com/oekit/concurrency v0.55.3
-	github.com/oekit/core v0.25.3
-	github.com/oekit/logx v0.19.2
+	github.com/oekit/bootstrap v0.9.5
+	github.com/oekit/concurrency v0.55.4
+	github.com/oekit/core v0.25.4
+	github.com/oekit/logx v0.19.3
 	github.com/oekit/metrics v0.8.2
-	github.com/oekit/nns v0.18.1
+	github.com/oekit/nns v0.18.2
 	github.com/oekit/registry v0.12.2
 	github.com/oekit/tracing v0.11.2
 	github.com/prometheus/client_golang v1.25.0
@@ -53,7 +53,7 @@ require (
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/pkg v0.93.1
+	github.com/oekit/pkg v0.93.2
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.74.0 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
