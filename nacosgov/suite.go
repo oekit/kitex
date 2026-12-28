@@ -2,6 +2,7 @@ package nacosgov
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -34,9 +35,11 @@ type ClientSuite struct {
 
 var _ client.Suite = (*ClientSuite)(nil)
 
-// Options 返回聚合的 client.Option 列表。
+// Options 返回聚合的 client.Option 列表的快照（副本，#535）：消费方对返回值
+// 的就地改写（opts[0] = ...）不会改写 Suite 内部配置；切片元素为函数值，
+// 快照语义为切片头拷贝（元素本身不可变）。
 func (s *ClientSuite) Options() []client.Option {
-	return s.opts
+	return slices.Clone(s.opts)
 }
 
 // Close 释放本 Suite 创建、且不受 kitex client 生命周期管理的治理资源
@@ -74,9 +77,10 @@ type ServerSuite struct {
 
 var _ server.Suite = (*ServerSuite)(nil)
 
-// Options 返回聚合的 server.Option 列表。
+// Options 返回聚合的 server.Option 列表的快照（副本，#535）：消费方对返回值
+// 的就地改写（opts[0] = ...）不会改写 Suite 内部配置。
 func (s *ServerSuite) Options() []server.Option {
-	return s.opts
+	return slices.Clone(s.opts)
 }
 
 // ClientSuiteOption 是 [NewClientSuite] 的配置选项函数类型。
