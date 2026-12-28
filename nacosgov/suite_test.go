@@ -1,7 +1,12 @@
 package nacosgov
 
 import (
+	"net"
 	"testing"
+	"time"
+
+	"github.com/cloudwego/kitex/client"
+	"github.com/cloudwego/kitex/server"
 )
 
 func TestClientSuite_OptionsReturnsSlice(t *testing.T) {
@@ -15,6 +20,51 @@ func TestServerSuite_OptionsReturnsSlice(t *testing.T) {
 	s := &ServerSuite{}
 	if result := s.Options(); len(result) != 0 {
 		t.Fatalf("expected 0 options, got %d", len(result))
+	}
+}
+
+// TestClientSuite_OptionsReturnsClone 钉住 #535：Options() 返回快照，消费方
+// 就地改写返回值（opts[0] = ...）不得改写 Suite 内部 opts，后续消费方拿到
+// 的仍是原始配置。
+func TestClientSuite_OptionsReturnsClone(t *testing.T) {
+	s := &ClientSuite{opts: []client.Option{client.WithHostPorts("127.0.0.1:8888")}}
+	got := s.Options()
+	if len(got) != 1 || got[0].F == nil {
+		t.Fatalf("Options() = %v, want 1 original option", got)
+	}
+	if &got[0] == &s.opts[0] {
+		t.Fatal("ClientSuite.Options() returned internal opts slice reference (mutation would leak into suite)")
+	}
+	got[0] = client.Option{} // 消费方 A 就地改写
+	if s.opts[0].F == nil {
+		t.Fatal("ClientSuite.opts was mutated through Options() return value")
+	}
+	again := s.Options()
+	if len(again) != 1 || again[0].F == nil {
+		t.Fatalf("subsequent Options() = %v, want untouched original option", again)
+	}
+}
+
+// TestServerSuite_OptionsReturnsClone 钉住 #535：ServerSuite 同口径返回快照。
+func TestServerSuite_OptionsReturnsClone(t *testing.T) {
+	s := &ServerSuite{opts: []server.Option{
+		server.WithServiceAddr(&net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0}),
+		server.WithExitWaitTime(time.Second),
+	}}
+	got := s.Options()
+	if len(got) != 2 || got[0].F == nil || got[1].F == nil {
+		t.Fatalf("Options() = %v, want 2 original options", got)
+	}
+	if &got[0] == &s.opts[0] {
+		t.Fatal("ServerSuite.Options() returned internal opts slice reference (mutation would leak into suite)")
+	}
+	got[0] = server.Option{} // 消费方 A 就地改写
+	if s.opts[0].F == nil {
+		t.Fatal("ServerSuite.opts was mutated through Options() return value")
+	}
+	again := s.Options()
+	if len(again) != 2 || again[0].F == nil {
+		t.Fatalf("subsequent Options() = %v, want untouched original options", again)
 	}
 }
 
