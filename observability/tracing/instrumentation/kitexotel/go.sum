@@ -73,12 +73,12 @@ github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd h1:TRLaZ9cD/w
 github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd/go.mod h1:6dJC0mAP4ikYIbvyc7fijjWJddQyLn8Ig3JB5CqoB9Q=
 github.com/modern-go/reflect2 v1.0.2 h1:xBagoLtFs94CBntxluKeaWgTMpvLxC4ur3nMaC9Gz0M=
 github.com/modern-go/reflect2 v1.0.2/go.mod h1:yWuevngMOJpCy52FWWMvUC8ws7m/LJsjYzDa0/r8luk=
-github.com/oekit/concurrency v0.55.4 h1:vMKhcgmL7V6VRNFT/0hgHzCue2tEaiyuMXSI7kkRObY=
-github.com/oekit/concurrency v0.55.4/go.mod h1:eRmqulKv87J2uL4D/CML/GP7JeAoav8Y+ufp9WqSJgw=
+github.com/oekit/concurrency v0.55.5 h1:eqPgX7QfdsAATnOgwehxSZblPvhnndlnL09OxRpiQ8w=
+github.com/oekit/concurrency v0.55.5/go.mod h1:x/PLdY5AE/ae/MU0iFuoz00r8tHDibr5wJGel3dVCPU=
 github.com/oekit/logx v0.20.0 h1:KiI/3hf4+axw0QT0cft2Surd9vMeuftNk8ZmapnWrLs=
 github.com/oekit/logx v0.20.0/go.mod h1:aIxiaegg9jzyvXhGXNcjq7ljAdVC2ERUCHqGN+thui0=
-github.com/oekit/pkg v0.93.2 h1:4oYDLY+xfLQeLbJubHlM1gvAIw+wdZKc83AZnuYig4o=
-github.com/oekit/pkg v0.93.2/go.mod h1:Cr6sJpBX2a0gAIgLa32+NY69h/UZtuN6L1ZdXtP9upo=
+github.com/oekit/pkg v0.94.0 h1:zQJI+R3HCRT4RTKSzPDQFbHFd4rGiOzKKjhCiJJqX9Y=
+github.com/oekit/pkg v0.94.0/go.mod h1:Cr6sJpBX2a0gAIgLa32+NY69h/UZtuN6L1ZdXtP9upo=
 github.com/oekit/tracing v0.11.2 h1:1qaXzNF9taL9sqmjRXY4NIseTXfLy/8+z4A0rBQilCw=
 github.com/oekit/tracing v0.11.2/go.mod h1:Ux0kpcK8UWBJMB+BXxAottSCexl1QxxhTqo86BLTOwI=
 github.com/petermattis/goid v0.0.0-20261217195242-a75ce129392c h1:J164IjyEnHXNvKNzudPVnBw5XKVVEROWFs6DSVh8FTg=
