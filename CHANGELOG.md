@@ -2,6 +2,18 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [nacosgov/v0.2.7] — 2026-12-28
+
+- nacosgov：ClientSuite/ServerSuite Options() 返回 opts 切片快照，避免外部改写内部状态（#535）
+
+关联问题单：kitex#535。
+
+## [v0.15.2] — 2026-12-28
+
+- nacosgov：ClientSuite/ServerSuite Options() 返回 opts 切片快照，避免外部改写内部状态（#535）
+
+关联问题单：kitex#535。
+
 ## [nacosgov/v0.2.6] — 2026-12-28
 
 - docs: 修正 nacosgov 套件示例限定符与 nns/kitex 构造器示例（#527）
