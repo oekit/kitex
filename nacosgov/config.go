@@ -202,8 +202,10 @@ func isDataIDSeparator(c byte) bool {
 // NewGovernanceConfig 创建治理配置客户端。
 //
 // cli 为 ekit [nacos.NewConfigClient] 返回的配置客户端，与业务配置共享同一连接。
+//
+// 客户端缺失（含 typed-nil，见 isNilInterface）在构造期显式拒绝（#544）。
 func NewGovernanceConfig(cli config_client.IConfigClient, opts ...GovernanceOption) (*GovernanceConfig, error) {
-	if cli == nil {
+	if isNilInterface(cli) {
 		return nil, ekiterr.New("kitex governance: config client must not be nil")
 	}
 	g := &GovernanceConfig{
