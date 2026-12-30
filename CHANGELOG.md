@@ -2,6 +2,12 @@
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
+## [v0.15.3] — 2026-12-30
+
+- nacosgov NewGovernanceConfig 守卫同拒 typed-nil 客户端（#544）
+
+关联问题单：kitex#544。
+
 ## [nacosgov/v0.2.7] — 2026-12-28
 
 - nacosgov：ClientSuite/ServerSuite Options() 返回 opts 切片快照，避免外部改写内部状态（#535）
