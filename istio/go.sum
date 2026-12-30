@@ -24,8 +24,8 @@ github.com/cloudwego/frugal v0.3.1 h1:dx+jacEWSChinpzpaaJnsdT9ANlMsw6+sNkajeOzh1
 github.com/cloudwego/frugal v0.3.1/go.mod h1:pMk46fFyAwUbW7q7lfdK7c6HsD6bWtu6/3Vhz63CgsY=
 github.com/cloudwego/gopkg v0.2.1 h1:2jCCh7uPOeqN6AdGfgjSkkQfOppRyTG8KYm3mEWTxCU=
 github.com/cloudwego/gopkg v0.2.1/go.mod h1:yK8wKouWJR6rbJ12Qb9VLTwbzcrg7c2rMAXHCfZT6h4=
-github.com/cloudwego/kitex v0.16.4 h1:x/HwNdlP6HEXr/xUBtLa6mxKKQPjLIaw0xWtThhqkLY=
-github.com/cloudwego/kitex v0.16.4/go.mod h1:Cs38y1qf+gdv3Vw6KmD+Wk3hvRS4EBx8Fu8dm6OYKeU=
+github.com/cloudwego/kitex v0.17.0 h1:IQYwYDKhGPQQRSezXtP+7aWV+7/+5CeWe73ZN6yKjws=
+github.com/cloudwego/kitex v0.17.0/go.mod h1:Cs38y1qf+gdv3Vw6KmD+Wk3hvRS4EBx8Fu8dm6OYKeU=
 github.com/cloudwego/localsession v0.2.2 h1:BRY94LTQaF+EWwMmvKRrErWHHD+FS8vfg45PiKiDFgE=
 github.com/cloudwego/localsession v0.2.2/go.mod h1:m3izfxrLeRyayZ0B3aPWB6Y8CVoj7zCXuxa6IuQndfc=
 github.com/cloudwego/netpoll v0.7.5 h1:VG/Oq2ffpzbk0QfbEz3cUPnLdjIlApt5rG5UNXuh16Y=
