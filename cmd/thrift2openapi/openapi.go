@@ -187,8 +187,8 @@ type SecurityReqs struct {
 }
 
 // MarshalYAML 非空时输出 [{scheme: []}]，空（免鉴权）时输出 []。
-func (s *SecurityReqs) MarshalYAML() (any, error) {
-	out := []yamlMapSlice{}
+func (s *SecurityReqs) MarshalYAML() (any, error) { //nolint:unparam // yaml.v3 运行时按 (any, error) 签名鸭子类型识别 Marshaler，error 恒 nil 是契约形态
+	out := make([]yamlMapSlice, 0, len(s.Schemes))
 	for _, scheme := range s.Schemes {
 		m := yamlMapSlice{}
 		m.set(scheme, []string{})
