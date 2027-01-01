@@ -1,5 +1,9 @@
 # Changelog — oekit/kitex
 
+## [rpcx/v0.1.0] — 2027-01-01
+
+- 新增嵌套模块 `github.com/oekit/kitex/rpcx`：Kitex 客户端通用构造约定（NNS 服务发现优先/静态回退、RPC 与连接超时、OTel suite、方法级指标、trace_id TTHeader 持久 metainfo 透传），自 Fuxi `pkg/rpcx` 下沉（kitex#554）。
+
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
 ## [v0.15.3] — 2026-12-30

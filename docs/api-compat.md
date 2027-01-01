@@ -43,6 +43,7 @@ level / since 逐条一致。
 | nacosgov | `.`（根包） | Experimental | v0.2.1 | Nacos 治理配置族（GovernanceConfig 类别 dataId：retry/rpc_timeout/circuit_break/degradation/limit + Client/ServerSuite + RunWithGovernance） |
 | istio | `.`（根包） | Experimental | v0.1.0 | Kitex xDS / Proxyless / Istio 集成桥接（InitXDS/NewXDSClientOption） |
 | observability/tracing/instrumentation/kitexotel | `.`（根包） | Stable | v0.1.0 | Kitex OTel tracing/metrics 一键接入（NewServerTracingSuite/NewClientTracingSuite + 选项族） |
+| rpcx | `.`（根包） | Experimental | v0.1.0 | Kitex 客户端通用构造约定（NNS 发现/静态回退、超时、OTel suite、方法级指标、trace_id TTHeader 透传） |
 
 `since` 的口径 = **当前级别承诺的起点**（口径书第二节唯一公式）：该包最后一次
 已公告 breaking 之后的下一个已发布版本；若自落地以来从未有过 breaking，则取
@@ -53,7 +54,7 @@ level / since 逐条一致。
 Stable 承诺覆盖：导出符号的存在性、签名、文档化的可观测语义。不覆盖：未导出
 符号、内部实现、日志/错误文案的逐字措辞（除非 godoc 明确将其声明为契约）。
 
-本波无 Deprecated 包，也无已标 `// Deprecated:` 的导出符号；四份清单的
+本波无 Deprecated 包，也无已标 `// Deprecated:` 的导出符号；五份清单的
 `symbols` 段均为空。
 
 ## 分级依据（可复算）
@@ -118,7 +119,7 @@ git tag --contains "$sha" --sort=v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'
 
 ## 嵌套模块各自成册
 
-`nacosgov/`、`istio/` 与 `observability/tracing/instrumentation/kitexotel/`
+`nacosgov/`、`istio/`、`rpcx/` 与 `observability/tracing/instrumentation/kitexotel/`
 自带 `go.mod`（module `github.com/oekit/kitex/nacosgov`、`.../istio`、
 `.../observability/tracing/instrumentation/kitexotel`）与各自的
 `<rel>/vX.Y.Z` tag 线，是**独立模块**：根模块清单不登记它们的包，它们各自有

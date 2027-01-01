@@ -72,7 +72,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: 门禁判据（清单 ↔ 包注释 ↔ 生产包集合 ↔ docs/api-compat.md）
-        # 根模块 + 3 个已建册嵌套模块（nacosgov / istio / kitexotel）——
+        # 根模块 + 4 个已建册嵌套模块（nacosgov / istio / rpcx / kitexotel）——
         # 嵌套模块是**独立模块**（自己的 go.mod / module 路径 / tag 线），
         # 各自独立成册 ⇒ 各自一次门禁调用（replacement 只允许指向本模块内的符号）。
         # 嵌套模块 cmd/thrift2openapi 为纯 CLI 工具模块（全部生产文件均 package
@@ -81,7 +81,7 @@ jobs:
         # --check-compat-doc：台账 ↔ docs/api-compat.md 承诺表 level/since 一致性。
         run: |
           set -euo pipefail
-          for mod in . nacosgov istio observability/tracing/instrumentation/kitexotel; do
+          for mod in . nacosgov istio rpcx observability/tracing/instrumentation/kitexotel; do
             echo "::notice::检查模块：$mod"
             python3 "$GATE_DIR/scripts/api_lifecycle_gate.py" --repo "$mod" --check-compat-doc
           done

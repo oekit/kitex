@@ -1,0 +1,17 @@
+# kitex/rpcx API 生命周期清单（嵌套模块）
+#
+# 口径单源见 oekit/matrix-tools/docs/api-lifecycle-guide.md。
+# 本模块是独立模块（module github.com/oekit/kitex/rpcx，自带 go.mod 与
+# rpcx/vX.Y.Z tag 线），因此独立成册：父模块 kitex 的 api-lifecycle.yaml
+# 不登记本模块的包。清单必须覆盖本模块全部生产包。
+
+version: 1
+
+packages:
+  - pkg: .
+    level: Experimental
+    since: v0.1.0
+    reason: Kitex 客户端通用构造约定（NNS 发现优先/静态回退、RPC 与连接超时、OTel suite、方法级指标、trace_id 的 TTHeader 透传、NNS resolver 与负载均衡缓存隔离）。自 Fuxi pkg/rpcx 下沉（kitex#554），首次发布 rpcx/v0.1.0；外部生产消费方 0 个仓（Fuxi 迁移在发布后进行）⇒ Experimental，承诺自 v0.1.0 起。
+
+# 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
+symbols:
