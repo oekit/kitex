@@ -1,5 +1,10 @@
 # Changelog — oekit/kitex
 
+## [v0.17.0] — 2027-01-01
+
+- BREAKING：`cmd/thrift2openapi` 并回根模块——删除嵌套 go.mod（合并零新依赖模块：thriftgo / yaml.v3 已在根 require 图内）；import 路径不变，下游把 require 从 `github.com/oekit/kitex/cmd/thrift2openapi` 改为 `github.com/oekit/kitex` 即可，原嵌套 tag `cmd/thrift2openapi/v0.1.x` 保留可解析；包由根清单登记为 Experimental（#557）
+- 上游依赖升级：cloudwego/kitex v0.16.4 → v0.17.0、cloudwego/gopkg v0.2.1 → v0.3.0、bytedance/gopkg v0.1.4 → v0.2.0（#547）；kitexotel go.sum 随根 tidy 对齐（replace 耦合）
+
 ## [v0.16.0] — 2027-01-01
 
 - 新增根包 `rpcx`（Experimental）：Kitex 客户端通用构造约定（NNS 服务发现优先/静态回退、RPC 与连接超时、方法级指标、可选观测性 suite 注入 `WithSuite`、可选 trace_id TTHeader 持久 metainfo 透传），自 Fuxi `pkg/rpcx` 下沉（#554）。观测性 suite 由调用方注入而非内置——内置须 import kitexotel 即须做嵌套模块（红线：obs-opentelemetry 抬 apache/thrift），为一行代码付独立 go.mod / tag 线 / dependabot / 清单登记的持续税不值；注入后根模块依赖面零变化（仅 otel/trace 由 indirect 转 direct）。`NewOptions` 在选项全部应用之后校验：显式非正 RPC/建连超时判错（构造期 fail-fast），位置参数非正回退默认；建连超时可经 `WithConnectTimeout` 覆盖。trace 透传的 OTel span → trace_id 解析委托 `traceid.SpanTraceFromContext`（判据 HasTraceID：透传只需 TraceID）；client 侧注入复用 kitexmeta 的 extractor 机器，自带 TTHeader 传输与 metainfo handler，不依赖 suite 是否注入。
