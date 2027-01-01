@@ -12,8 +12,8 @@ go 1.26.0
 // istio 先例：无父 import 即无父 require）；kitexotel 因测试 import 父包子包
 // 才带 require+replace。
 require (
-	github.com/bytedance/gopkg v0.1.4
-	github.com/cloudwego/kitex v0.16.4
+	github.com/bytedance/gopkg v0.2.0
+	github.com/cloudwego/kitex v0.17.0
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6
 	github.com/oekit/concurrency v0.55.8
 	github.com/oekit/core v0.25.6
