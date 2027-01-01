@@ -5,11 +5,11 @@ go 1.26.0
 require (
 	github.com/bytedance/gopkg v0.1.4
 	github.com/cloudwego/kitex v0.16.4
-	github.com/oekit/kitex v0.15.2
+	github.com/oekit/kitex v0.15.3
 	github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel v0.7.20
-	github.com/oekit/metrics v0.8.3
-	github.com/oekit/nns v0.19.1
-	github.com/oekit/registry v0.12.2
+	github.com/oekit/metrics v0.8.4
+	github.com/oekit/nns v0.19.2
+	github.com/oekit/registry v0.12.3
 	github.com/oekit/tracing v0.11.2
 	go.opentelemetry.io/otel/trace v1.48.0
 )
@@ -45,10 +45,10 @@ require (
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/oekit/concurrency v0.55.6 // indirect
+	github.com/oekit/concurrency v0.55.7 // indirect
 	github.com/oekit/core v0.25.5 // indirect
-	github.com/oekit/logx v0.20.0 // indirect
-	github.com/oekit/pkg v0.94.0 // indirect
+	github.com/oekit/logx v0.20.1 // indirect
+	github.com/oekit/pkg v0.94.3 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
 	github.com/petermattis/goid v0.0.0-20261217195242-a75ce129392c // indirect
 	github.com/prometheus/client_golang v1.25.0 // indirect

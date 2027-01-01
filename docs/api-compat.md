@@ -43,7 +43,7 @@ level / since 逐条一致。
 | nacosgov | `.`（根包） | Experimental | v0.2.1 | Nacos 治理配置族（GovernanceConfig 类别 dataId：retry/rpc_timeout/circuit_break/degradation/limit + Client/ServerSuite + RunWithGovernance） |
 | istio | `.`（根包） | Experimental | v0.1.0 | Kitex xDS / Proxyless / Istio 集成桥接（InitXDS/NewXDSClientOption） |
 | observability/tracing/instrumentation/kitexotel | `.`（根包） | Stable | v0.1.0 | Kitex OTel tracing/metrics 一键接入（NewServerTracingSuite/NewClientTracingSuite + 选项族） |
-| rpcx | `.`（根包） | Experimental | v0.1.0 | Kitex 客户端通用构造约定（NNS 发现/静态回退、超时、OTel suite、方法级指标、trace_id TTHeader 透传） |
+| rpcx | `.`（根包） | Experimental | v0.2.0 | Kitex 客户端通用构造约定（NNS 发现/静态回退、超时、OTel suite、方法级指标、trace_id TTHeader 透传） |
 
 `since` 的口径 = **当前级别承诺的起点**（口径书第二节唯一公式）：该包最后一次
 已公告 breaking 之后的下一个已发布版本；若自落地以来从未有过 breaking，则取
@@ -121,9 +121,9 @@ git tag --contains "$sha" --sort=v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'
 
 `nacosgov/`、`istio/`、`rpcx/` 与 `observability/tracing/instrumentation/kitexotel/`
 自带 `go.mod`（module `github.com/oekit/kitex/nacosgov`、`.../istio`、
-`.../observability/tracing/instrumentation/kitexotel`）与各自的
+`.../rpcx`、`.../observability/tracing/instrumentation/kitexotel`）与各自的
 `<rel>/vX.Y.Z` tag 线，是**独立模块**：根模块清单不登记它们的包，它们各自有
-`api-lifecycle.yaml`，CI 对已建册的四个模块各跑一次门禁（判据按各自 `go.mod`
+`api-lifecycle.yaml`，CI 对已建册的五个模块各跑一次门禁（判据按各自 `go.mod`
 读 module 路径，replacement 只允许指向本模块内的符号）。
 
 嵌套模块 `cmd/thrift2openapi/` 是**纯 CLI 工具模块**：全部生产文件均为

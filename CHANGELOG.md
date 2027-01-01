@@ -1,8 +1,12 @@
 # Changelog — oekit/kitex
 
-## [rpcx/v0.1.0] — 2027-01-01
+## [rpcx/v0.2.0] — 2027-01-01
 
 - 新增嵌套模块 `github.com/oekit/kitex/rpcx`：Kitex 客户端通用构造约定（NNS 服务发现优先/静态回退、RPC 与连接超时、OTel suite、方法级指标、trace_id TTHeader 持久 metainfo 透传），自 Fuxi `pkg/rpcx` 下沉（kitex#554）。
+- `NewOptions` 校验移到选项全部应用之后：此前 `WithRPCTimeout(-1)` 的负值会绕过归一化原样漏进 `client.WithRPCTimeout`；现显式非正 RPC/建连超时判错（构造期 fail-fast），位置参数 `defaultTimeout` 非正仍回退默认。新增 `WithConnectTimeout` / `DefaultConnectTimeout`（建连超时此前硬编码 2s 不可覆盖）。`DefaultWeight` 由 `var` 改 `const`。
+- trace 透传的 OTel span → trace_id 解析委托 `traceid.SpanTraceFromContext`：判据从 `SpanContext.IsValid` 收敛到 `HasTraceID`（透传只需 TraceID，SpanID 零值的 span 此前被丢弃）。与根模块 `kitexmeta` 同键同桶线上互通；本模块多出 OTel 兜底与服务端自动恢复，边界见 `rpcx/trace.go` 包注释。
+- 首发跳过 v0.1.0：根模块 `v0.1.0` 在 module proxy 上缓存的是改名前旧路径（`github.com/yi-nology/ekit-kitex`），同号嵌套 tag 在直查失败时前缀回退会命中该条目硬失败（README「嵌套模块独立按需发版」）。
+- 登记：`.github/dependabot.yml` 补 `/rpcx`（不登记 ⇒ 依赖永不被提议升级且无报错，#118）；README / AGENTS 嵌套模块清单补 `rpcx`；依赖地板随 align 追平 kitex v0.15.3 / nns v0.19.2 / pkg v0.94.3 / metrics v0.8.4 / registry v0.12.3。
 
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 

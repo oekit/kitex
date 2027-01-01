@@ -10,8 +10,8 @@ version: 1
 packages:
   - pkg: .
     level: Experimental
-    since: v0.1.0
-    reason: Kitex 客户端通用构造约定（NNS 发现优先/静态回退、RPC 与连接超时、OTel suite、方法级指标、trace_id 的 TTHeader 透传、NNS resolver 与负载均衡缓存隔离）。自 Fuxi pkg/rpcx 下沉（kitex#554），首次发布 rpcx/v0.1.0；外部生产消费方 0 个仓（Fuxi 迁移在发布后进行）⇒ Experimental，承诺自 v0.1.0 起。
+    since: v0.2.0
+    reason: Kitex 客户端通用构造约定（NNS 发现优先/静态回退、RPC 与连接超时、OTel suite、方法级指标、trace_id 的 TTHeader 透传、NNS resolver 与负载均衡缓存隔离）。自 Fuxi pkg/rpcx 下沉（kitex#554），首次发布 rpcx/v0.2.0（跳过 v0.1.0：根模块 v0.1.0 在 module proxy 上缓存的是改名前旧路径，同号嵌套 tag 直查失败时前缀回退会命中该条目硬失败，见 README「嵌套模块独立按需发版」）；外部生产消费方 0 个仓（Fuxi 迁移在发布后进行）⇒ Experimental，承诺自 v0.2.0 起。
 
 # 本波无 Deprecated 包，也无已标 // Deprecated: 的导出符号——symbols 段留空。
 symbols:

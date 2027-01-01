@@ -9,6 +9,8 @@
 ### 嵌套模块（独立发版 · 依赖隔离，v0.7.0 起）
 - `observability/tracing/instrumentation/kitexotel/` → module `github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel`
 - `istio/` → module `github.com/oekit/kitex/istio`
+- `nacosgov/` → module `github.com/oekit/kitex/nacosgov`（Nacos 治理配置热更：nacos-sdk-go 重依赖隔离）
+- `rpcx/` → module `github.com/oekit/kitex/rpcx`（Kitex 客户端通用构造约定，自 Fuxi pkg/rpcx 下沉；引 kitexotel 故必须隔离，#554）
 - `cmd/thrift2openapi/` → module `github.com/oekit/kitex/cmd/thrift2openapi`（thrift→OpenAPI 生成器 CLI，thriftgo 解析器依赖隔离在子模块内，#124）
 
 **为什么拆**：obs-opentelemetry / xds 的 go.mod 把 `apache/thrift` 抬到 v0.16.0，
