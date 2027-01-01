@@ -35,6 +35,7 @@ level / since 逐条一致。
 | 根模块 | `kitexmeta` | Experimental | v0.6.1 | kitex transmeta ↔ traceid 元数据透传桥 |
 | 根模块 | `nns/kitex` | Experimental | v0.1.0 | NNS 门面到 Kitex 的适配器（NewRegistry：mock/静态实例/缓存 + singleflight） |
 | 根模块 | `registry/kitex` | Stable | v0.13.0 | registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver） |
+| 根模块 | `rpcx` | Experimental | v0.16.0 | Kitex 客户端通用构造约定（NNS 发现/静态回退、超时、方法级指标、可选 suite 注入、trace_id TTHeader 透传） |
 | 根模块 | `transportx` | Experimental | v0.6.0 | Kitex ctx → core/transport 适配（metainfo 后端 + 原地写语义） |
 | 根模块 | `observability/metrics/instrumentation/kitexprom` | Experimental | v0.1.0 | kitex-contrib/monitor-prometheus 桥接（方法级 RPC 指标进调用方 Registry） |
 | 根模块 | `internal/e2e` | Experimental | v0.8.7 | 本仓共用的 kitex e2e 测试基座（startEchoServer，internal 挡外部引用） |

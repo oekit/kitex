@@ -4,11 +4,12 @@
 > 当前版本：`v0.15.3` · module：`github.com/oekit/kitex` · org：[oekit = Open Easy Kit](https://oekit.github.io)
 
 ## 本仓包含
-`./`、`chainmw/`、`internal/e2e/kitex_gen/kitex/echo/`、`internal/e2e/kitex_gen/kitex/echo/echoservice/`、`kitexmeta/`、`nns/kitex/`、`observability/metrics/instrumentation/kitexprom/`、`registry/kitex/`、`transportx/`
+`./`、`chainmw/`、`dualcontract/`、`internal/e2e/`、`internal/e2e/kitex_gen/kitex/echo/`、`internal/e2e/kitex_gen/kitex/echo/echoservice/`、`kitexmeta/`、`nns/kitex/`、`observability/metrics/instrumentation/kitexprom/`、`registry/kitex/`、`rpcx/`、`transportx/`
 
 ### 嵌套模块（独立发版 · 依赖隔离，v0.7.0 起）
 - `observability/tracing/instrumentation/kitexotel/` → module `github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel`
 - `istio/` → module `github.com/oekit/kitex/istio`
+- `nacosgov/` → module `github.com/oekit/kitex/nacosgov`（Nacos 治理配置热更：nacos-sdk-go 重依赖隔离）
 - `cmd/thrift2openapi/` → module `github.com/oekit/kitex/cmd/thrift2openapi`（thrift→OpenAPI 生成器 CLI，thriftgo 解析器依赖隔离在子模块内，#124）
 
 **为什么拆**：obs-opentelemetry / xds 的 go.mod 把 `apache/thrift` 抬到 v0.16.0，
@@ -20,6 +21,10 @@
 **红线**：根模块**不得**再引 obs-opentelemetry / xds / apache-thrift——包括**测试**
 （根仓测试引 kitexotel 会把重依赖拖回根模块的依赖面）。需要这两个能力的下游
 显式 `go get` 对应嵌套模块（import 路径不变）。
+
+**只想用 kitexotel 的一个 suite、其余依赖根模块都有的包**：做成根包、suite 经选项
+由调用方注入（先例 `rpcx.WithSuite`，#554），不要为这一行立嵌套模块——嵌套模块
+的 go.mod 地板 / 独立 tag 线 / dependabot / 清单登记是持续税，漏一处就静默冻结。
 
 
 ## 硬规则速览（全矩阵适用）

@@ -1,5 +1,13 @@
 # Changelog — oekit/kitex
 
+## [v0.16.0] — 2027-01-01
+
+- 新增根包 `rpcx`（Experimental）：Kitex 客户端通用构造约定（NNS 服务发现优先/静态回退、RPC 与连接超时、方法级指标、可选观测性 suite 注入 `WithSuite`、可选 trace_id TTHeader 持久 metainfo 透传），自 Fuxi `pkg/rpcx` 下沉（#554）。观测性 suite 由调用方注入而非内置——内置须 import kitexotel 即须做嵌套模块（红线：obs-opentelemetry 抬 apache/thrift），为一行代码付独立 go.mod / tag 线 / dependabot / 清单登记的持续税不值；注入后根模块依赖面零变化（仅 otel/trace 由 indirect 转 direct）。`NewOptions` 在选项全部应用之后校验：显式非正 RPC/建连超时判错（构造期 fail-fast），位置参数非正回退默认；建连超时可经 `WithConnectTimeout` 覆盖。trace 透传的 OTel span → trace_id 解析委托 `traceid.SpanTraceFromContext`（判据 HasTraceID：透传只需 TraceID）；client 侧注入复用 kitexmeta 的 extractor 机器，自带 TTHeader 传输与 metainfo handler，不依赖 suite 是否注入。
+- nns/kitex：补 `NewResolver` 权重归一化边界用例（Weight<=0 含正小数截断为 0 回退默认、重复实例去重、不改写 provider 输入；自 Fuxi pkg/rpcx 迁入，#554）。
+- AGENTS：红线段补「只想用 kitexotel 一个 suite 的包走注入、不立嵌套模块」先例；「本仓包含」清单补 dualcontract / internal/e2e / rpcx，嵌套模块清单补 nacosgov。
+
+关联问题单：kitex#554。
+
 由 ekit v0.34.0（git.enjoye.top/enjoydream/ekit，冻结维护）拆分而来。所有 notable 变更记录如下。
 
 ## [v0.15.3] — 2026-12-30

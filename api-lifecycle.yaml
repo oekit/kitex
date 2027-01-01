@@ -48,7 +48,7 @@ packages:
     since: v0.13.0
     reason: ekit registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver，kregistry.Registry 接口满足 + *kregistry.Info 转换）。实测消费方 1 个仓：生产 2 个 import 文件（kitex-examples）——kitex-examples 的 Nacos 接线直接以本包为契约。自 v0.1.0 拆分首发以来导出面零已公告 breaking：v0.8.5 注册预算/权重兜底接 sdbridge 单源（additive）、#212 预算补齐（additive）、v0.11.1 直连孪生薄壳化（CHANGELOG 明示「选项零 breaking」）；v0.13.0 BREAKING 兼容清理：删除不可用的导出 ResolverOption 类型及 NewResolver 的 opts ...ResolverOption 形参（无导出 option 构造器、目标结构未导出）⇒ 有真实生产下游，承诺自 v0.13.0 起算。
 
-  # ── Experimental（9 个）：零外部生产下游 / internal 部件，不承诺兼容 ──
+  # ── Experimental（10 个）：零外部生产下游 / internal 部件，不承诺兼容 ──
   - pkg: chainmw
     level: Experimental
     since: v0.13.0
@@ -65,6 +65,10 @@ packages:
     level: Experimental
     since: v0.1.0
     reason: NNS 门面到 Kitex 的适配器（NewRegistry 包装 nns/client.ServiceClient：mock 门控/静态实例/实例缓存 + singleflight 防击穿）。实测外部生产消费方 0 个仓（kitex-examples 走 registry/kitex 直连面）。自 v0.1.0 起零已公告 breaking：#212 注册预算（WithRegisterTimeout/WithDeregisterTimeout，additive）、#398 ContextRegistry（additive）、v0.10.4 registry 胶水薄壳化（公开签名不变，错误前缀统一为 "nns registry: ..." 且文档明示调用方不应解析文案）⇒ 承诺自首次落地版 v0.1.0 起；零下游保持 Experimental。
+  - pkg: rpcx
+    level: Experimental
+    since: v0.16.0
+    reason: Kitex 客户端通用构造约定（NNS 发现优先/静态回退、RPC 与连接超时、方法级指标、可选观测性 suite 注入、trace_id 的 TTHeader 透传、NNS resolver 与负载均衡缓存隔离），自 Fuxi pkg/rpcx 下沉（kitex#554）。实测外部生产消费方 0 个仓（Fuxi 迁移在发布后进行）。观测性 suite 经 WithSuite 由调用方注入而非内置——本包若 import kitexotel 须做成嵌套模块（红线：obs-opentelemetry 抬 apache/thrift），为一行代码付独立 go.mod/tag 线/dependabot/清单登记的持续税不值；注入后根模块依赖面零变化。首落地版 v0.16.0，零下游保持 Experimental。
   - pkg: transportx
     level: Experimental
     since: v0.6.0
