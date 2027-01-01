@@ -1,5 +1,13 @@
 # Changelog — oekit/kitex
 
+## [istio/v0.7.3] — 2027-01-01
+
+- 父模块地板随 kitex v0.17.0 同 train 升版（kitexotel：v0.14.1 → v0.17.0）与上游 cloudwego/kitex v0.16.4 → v0.17.0（istio 仅此一项）；kitexotel 另随根 tidy 对齐 bytedance/gopkg v0.2.0、cloudwego/gopkg v0.3.0（#547，replace 耦合）与矩阵依赖地板（concurrency v0.55.8、logx v0.20.2、pkg v0.94.4、tracing v0.11.2）；无 API 变更
+
+## [observability/tracing/instrumentation/kitexotel/v0.7.21] — 2027-01-01
+
+- 父模块地板随 kitex v0.17.0 同 train 升版（kitexotel：v0.14.1 → v0.17.0）与上游 cloudwego/kitex v0.16.4 → v0.17.0（istio 仅此一项）；kitexotel 另随根 tidy 对齐 bytedance/gopkg v0.2.0、cloudwego/gopkg v0.3.0（#547，replace 耦合）与矩阵依赖地板（concurrency v0.55.8、logx v0.20.2、pkg v0.94.4、tracing v0.11.2）；无 API 变更
+
 ## [nacosgov/v0.2.8] — 2027-01-01
 
 - NewGovernanceConfig 守卫同拒 typed-nil 客户端——(*config_client.ConfigClient)(nil) 此前构造成功、首个治理订阅点才 panic（#544）；该修复仅随根 v0.15.3 发版、嵌套 tag 漏发，本版补发；上游 cloudwego/kitex v0.16.4 → v0.17.0、bytedance/gopkg v0.1.4 → v0.2.0（#546 #549）；矩阵依赖地板对齐（concurrency v0.55.8、core v0.25.6、logx v0.20.2、metrics v0.8.4、pkg v0.94.4、registry v0.12.4、registry/nacos v0.4.3）
