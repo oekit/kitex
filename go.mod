@@ -8,14 +8,14 @@ require (
 	github.com/cloudwego/kitex v0.17.0
 	github.com/kitex-contrib/monitor-prometheus v0.2.0
 	github.com/kitex-contrib/resolver-dns v0.1.0
-	github.com/oekit/bootstrap v0.9.6
-	github.com/oekit/concurrency v0.55.8
-	github.com/oekit/core v0.25.6
+	github.com/oekit/bootstrap v0.9.7
+	github.com/oekit/concurrency v0.55.9
+	github.com/oekit/core v0.25.7
 	github.com/oekit/logx v0.20.2
-	github.com/oekit/metrics v0.8.4
-	github.com/oekit/nns v0.19.2
+	github.com/oekit/metrics v0.8.5
+	github.com/oekit/nns v0.19.3
 	github.com/oekit/registry v0.12.4
-	github.com/oekit/tracing v0.11.2
+	github.com/oekit/tracing v0.11.3
 	github.com/prometheus/client_golang v1.25.0
 	go.opentelemetry.io/otel/trace v1.48.0
 )
