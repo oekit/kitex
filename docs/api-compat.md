@@ -38,7 +38,7 @@ level / since 逐条一致。
 | 根模块 | `rpcx` | Experimental | v0.16.0 | Kitex 客户端通用构造约定（NNS 发现/静态回退、超时、方法级指标、可选 suite 注入、trace_id TTHeader 透传） |
 | 根模块 | `transportx` | Experimental | v0.6.0 | Kitex ctx → core/transport 适配（metainfo 后端 + 原地写语义） |
 | 根模块 | `thrift2openapi` | Experimental | v0.18.0 | thrift IDL（api.* 注解）→ OpenAPI 3.0 生成器 CLI（package main；原纯 CLI 嵌套模块已并回根模块，同批路径拍平 cmd/thrift2openapi → thrift2openapi） |
-| 根模块 | `observability/metrics/instrumentation/kitexprom` | Experimental | v0.1.0 | kitex-contrib/monitor-prometheus 桥接（方法级 RPC 指标进调用方 Registry） |
+| 根模块 | `kitexprom` | Experimental | v0.18.0 | kitex-contrib/monitor-prometheus 桥接（方法级 RPC 指标进调用方 Registry） |
 | 根模块 | `internal/e2e` | Experimental | v0.8.7 | 本仓共用的 kitex e2e 测试基座（startEchoServer，internal 挡外部引用） |
 | 根模块 | `internal/e2e/kitex_gen/kitex/echo` | Experimental | v0.1.0 | Kitex 生成的 echo IDL 代码（e2e 自用生成代码，internal） |
 | 根模块 | `internal/e2e/kitex_gen/kitex/echo/echoservice` | Experimental | v0.1.0 | Kitex 生成的 echoservice 服务桩（e2e 自用生成代码，internal） |
@@ -100,7 +100,10 @@ v0.7.19/v0.8.0（#209 裸 Option → DualContractOption 改名随 v0.7.19 tag �
   `nns/kitex` → `nns`（同批，import 路径变更、导出签名零变化）⇒
   Experimental，承诺自 v0.18.0 起。
 - **kitexprom**：外部生产消费方 0 个仓；自 v0.1.0 零已公告 breaking
-  （v0.11.1 构造期 fail-fast 为仓规收敛）⇒ Experimental，承诺自 v0.1.0 起。
+  （v0.11.1 构造期 fail-fast 为仓规收敛）；v0.18.0 BREAKING 路径拍平
+  `observability/metrics/instrumentation/kitexprom` → `kitexprom`（对齐 hertz
+  孪生 hertzotel / hertztracer 的单层形态；import 路径变更、签名零变化）
+  ⇒ Experimental，承诺自 v0.18.0 起。
 - **internal/e2e 与 kitex_gen 两生成包**：internal 约束外部引用恒为 0
   ⇒ Experimental；`internal/e2e` 首次落地 v0.8.7（#301/#305 收编），生成包
   首次落地 v0.1.0。

@@ -75,10 +75,10 @@ packages:
     level: Experimental
     since: v0.18.0
     reason: thrift IDL（api.* 注解体系）→ OpenAPI 3.0 文档生成器 CLI（package main，无库消费面；实测外部生产消费方 0 个仓）。原为嵌套模块 cmd/thrift2openapi/vX.Y.Z 线（v0.1.0 起，thriftgo 解析器依赖隔离在此）；2027-01 并回根模块——合并依赖增量为 0 模块（thriftgo / gopkg.in/yaml.v3 已在根 require 图内，tidy 仅把两条 indirect 提为 direct）；since 按复算公式取首次含该包目录的顶层 tag v0.7.12；v0.18.0 BREAKING 路径拍平 cmd/thrift2openapi → thrift2openapi（go install 行变更；全 org 唯一 cmd/ 目录、单子项，本清单唯一带 cmd/ 前缀的包条目；package main 零库消费面、签名零变化）⇒ 承诺自 v0.18.0 起算。零库消费面 ⇒ Experimental。
-  - pkg: observability/metrics/instrumentation/kitexprom
+  - pkg: kitexprom
     level: Experimental
-    since: v0.1.0
-    reason: kitex-contrib/monitor-prometheus 桥接（方法级 RPC 指标进调用方 Registry，禁用插件自带独立 exporter）。实测外部生产消费方 0 个仓；自 v0.1.0 拆分首发以来导出面零已公告 breaking（v0.11.1 asRegistry 构造期 fail-fast 为对齐仓规「构造期非法值 fail-fast」的收敛、#301 文档补单位说明）⇒ 承诺自首次落地版 v0.1.0 起；零下游保持 Experimental。
+    since: v0.18.0
+    reason: kitex-contrib/monitor-prometheus 桥接（方法级 RPC 指标进调用方 Registry，禁用插件自带独立 exporter）。实测外部生产消费方 0 个仓；自 v0.1.0 拆分首发以来导出面零已公告 breaking（v0.11.1 asRegistry 构造期 fail-fast 为对齐仓规「构造期非法值 fail-fast」的收敛、#301 文档补单位说明）v0.18.0 BREAKING 路径拍平 observability/metrics/instrumentation/kitexprom → kitexprom（对齐 hertz 孪生 hertzotel / hertztracer 的单层形态；import 路径变更，package kitexprom 签名零变化）⇒ 承诺自 v0.18.0 起；零下游保持 Experimental。
   - pkg: internal/e2e
     level: Experimental
     since: v0.8.7
