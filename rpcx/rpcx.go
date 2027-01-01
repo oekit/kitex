@@ -12,7 +12,7 @@ import (
 	"github.com/cloudwego/kitex/pkg/transmeta"
 	"github.com/cloudwego/kitex/transport"
 	"github.com/oekit/kitex/kitexmeta"
-	nnskitex "github.com/oekit/kitex/nns/kitex"
+	nnskitex "github.com/oekit/kitex/nns"
 	kitexprom "github.com/oekit/kitex/observability/metrics/instrumentation/kitexprom"
 	emetrics "github.com/oekit/metrics"
 	nnsclient "github.com/oekit/nns/client"

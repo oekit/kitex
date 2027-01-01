@@ -1,7 +1,7 @@
 // Package kitex 提供 ekit registry 抽象到 CloudWeGo Kitex 框架的适配器。
 //
-// 本包将 ekit 的 [registry.Registrar] 和 [registry.Discoverer] 接口桥接到
-// Kitex 的 [registry.Registry] 和 [discovery.Resolver]，使 Kitex Server/Client
+// 本包将 ekit 的 [ereg.Registrar] 和 [ereg.Discoverer] 接口桥接到
+// Kitex 的 [kregistry.Registry] 和 [discovery.Resolver]，使 Kitex Server/Client
 // 可以复用 ekit 的服务注册与发现能力（当前支持 Nacos，未来可扩展 etcd/Consul 等）。
 //
 // # 设计要点
@@ -27,4 +27,4 @@
 //	)
 //
 // 生命周期: Stable
-package kitex
+package registry

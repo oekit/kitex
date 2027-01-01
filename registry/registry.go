@@ -1,4 +1,4 @@
-package kitex
+package registry
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	kregistry "github.com/cloudwego/kitex/pkg/registry"
 	nnsreg "github.com/oekit/nns/registry"
 	ekiterr "github.com/oekit/pkg/errors"
-	"github.com/oekit/registry"
+	ereg "github.com/oekit/registry"
 	"github.com/oekit/registry/sdbridge"
 )
 
@@ -20,7 +20,7 @@ import (
 // 应显著小于 bootstrap 关停 closer 的预算（defaultTimeout），给错误处理与
 // 后续 closer 留出余量。
 
-// kitexRegistry 将 ekit [registry.Registrar] 适配为 Kitex [registry.Registry]。
+// kitexRegistry 将 ekit [ereg.Registrar] 适配为 Kitex [kregistry.Registry]。
 //
 // 薄壳化（治理审计 Lane-3 中#4，nns#296「nns registry 下沉」的直连形态
 // 续篇）：配置面（权重/服务名兜底、单次预算）与执行骨架（预算化 (反)注册，
@@ -48,7 +48,7 @@ var (
 	_ func(time.Duration) RegistryOption = WithDeregisterTimeout
 )
 
-var _ func(registry.Registrar, ...RegistryOption) kregistry.Registry = NewRegistry
+var _ func(ereg.Registrar, ...RegistryOption) kregistry.Registry = NewRegistry
 
 // RegistryOption 是 [NewRegistry] 的配置选项函数类型；薄壳化后即为
 // [nnsreg.RegisterOption] 的别名（单源选项集，hertz/registry、hertz/nns、
@@ -57,15 +57,15 @@ type RegistryOption = nnsreg.RegisterOption
 
 // WithDefaultWeight 设置当 Kitex Info.Weight 为 0 时使用的默认权重。
 // 默认值 10（与 Kitex [discovery.DefaultWeight] 一致，亦即
-// [registry.DefaultInstanceWeight] 单源值）。语义单源见 [nnsreg.WithDefaultWeight]。
+// [ereg.DefaultInstanceWeight] 单源值）。语义单源见 [nnsreg.WithDefaultWeight]。
 func WithDefaultWeight(w int) RegistryOption {
 	return nnsreg.WithDefaultWeight(w)
 }
 
 // WithDefaultServiceName 设置当 Kitex Info.ServiceName 为空时使用的兜底服务名。
 //
-// Kitex 填进 registry.Info.ServiceName 的值与 ServiceInfo.ServiceName 不同源，
-// 实测会是空串（#93）；不兜底则 sdbridge.ToInstance → registry.InfoFrom 硬报
+// Kitex 填进 kregistry.Info.ServiceName 的值与 ServiceInfo.ServiceName 不同源，
+// 实测会是空串（#93）；不兜底则 sdbridge.ToInstance → ereg.InfoFrom 硬报
 // "registry: service name is empty"，注册失败导致服务端进程起来就退出。
 // 不设置且 Info.ServiceName 为空时保持 fail-closed（原报错语义不变）。
 // 语义单源见 [nnsreg.WithDefaultServiceName]。
@@ -89,7 +89,7 @@ func WithDeregisterTimeout(d time.Duration) RegistryOption {
 	return nnsreg.WithDeregisterTimeout(d)
 }
 
-// NewRegistry 将 ekit [registry.Registrar] 适配为 Kitex [registry.Registry]。
+// NewRegistry 将 ekit [ereg.Registrar] 适配为 Kitex [kregistry.Registry]。
 //
 // 返回的 Registry 可直接传给 Kitex Server 的 [server.WithRegistry] 选项。
 // Kitex 在 server.Start 后约 1 秒自动调用 Register，server.Stop 时调用
@@ -104,7 +104,7 @@ func WithDeregisterTimeout(d time.Duration) RegistryOption {
 // 薄壳化后经 [nnsreg.NewRegisterCore] 直连形态构造核心，并前置注入领域
 // 错误前缀（"kitex registry: "，先于用户选项执行 → 预算选项 panic 文案
 // 确定性），历史 panic/错误文案逐字保留。
-func NewRegistry(reg registry.Registrar, opts ...RegistryOption) kregistry.Registry {
+func NewRegistry(reg ereg.Registrar, opts ...RegistryOption) kregistry.Registry {
 	sdbridge.EnsureNotNil(reg, "kitex: NewRegistry", "registrar")
 	return &kitexRegistry{core: nnsreg.NewRegisterCore(reg,
 		append([]nnsreg.RegisterOption{nnsreg.WithErrorPrefix("kitex registry: ")}, opts...)...)}
@@ -145,14 +145,14 @@ func (r *kitexRegistry) Deregister(info *kregistry.Info) error {
 	return nil
 }
 
-// toInstance 将 Kitex registry.Info 转换为 ekit registry.Instance
+// toInstance 将 Kitex kregistry.Info 转换为 ekit ereg.Instance
 // （weight <= 0 时使用 defaultWeight 兜底，委托 [sdbridge.ToInstance]；
 // ServiceName 为空时使用 defaultServiceName 兜底，#93）。框架 Info 转换留
 // 领域皮（Lane-3 中#4 薄壳裁决）；defaultWeight/defaultServiceName 经
 // [nnsreg.RegisterCore] 访问器读单源配置面，不再自持字段副本分叉。
-func (r *kitexRegistry) toInstance(info *kregistry.Info) (registry.Instance, error) {
+func (r *kitexRegistry) toInstance(info *kregistry.Info) (ereg.Instance, error) {
 	if info == nil {
-		return registry.Instance{}, ekiterr.New("info is nil")
+		return ereg.Instance{}, ekiterr.New("info is nil")
 	}
 	name := info.ServiceName
 	if name == "" {

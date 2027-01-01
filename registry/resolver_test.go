@@ -1,4 +1,4 @@
-package kitex
+package registry
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 
 	"github.com/cloudwego/kitex/pkg/discovery"
 	"github.com/cloudwego/kitex/pkg/rpcinfo"
-	"github.com/oekit/registry"
+	ereg "github.com/oekit/registry"
 	registrymocks "github.com/oekit/registry/registrymocks"
 )
 
@@ -57,7 +57,7 @@ func TestResolver_Target(t *testing.T) {
 
 func TestResolver_Resolve(t *testing.T) {
 	mock := &registrymocks.Discoverer{
-		Instances: []registry.Instance{
+		Instances: []ereg.Instance{
 			{Service: "echo", IP: "10.0.0.1", Port: 8080, Weight: 10, Metadata: map[string]string{"v": "1"}},
 			{Service: "echo", IP: "10.0.0.2", Port: 8081, Weight: 20, Metadata: map[string]string{"v": "2"}},
 		},
@@ -98,7 +98,7 @@ func TestResolver_Resolve(t *testing.T) {
 }
 
 func TestResolver_Resolve_Empty(t *testing.T) {
-	mock := &registrymocks.Discoverer{Instances: []registry.Instance{}}
+	mock := &registrymocks.Discoverer{Instances: []ereg.Instance{}}
 	r := NewResolver(mock)
 
 	_, err := r.Resolve(context.Background(), "echo")

@@ -1,4 +1,4 @@
-package kitex
+package nns
 
 import (
 	"context"
@@ -19,7 +19,7 @@ import (
 // 3s，单源 sdbridge.DefaultRegisterBudget（#216），现由
 // nnsregistry.RegisterCore 构造内置。
 
-// Registry 包装 nns ServiceClient，实现 Kitex registry.Registry。
+// Registry 包装 nns ServiceClient，实现 Kitex [kregistry.Registry]。
 //
 // 薄壳化（治理审计「nns registry 下沉」）：配置面（权重/服务名兜底、单次
 // 预算）与执行骨架（服务名三级兜底链、Info→Instance 构造、mock/降级门控、
@@ -64,10 +64,10 @@ func WithDefaultWeight(w int) RegistryOption {
 	return nnsreg.WithDefaultWeight(w)
 }
 
-// WithDefaultServiceName 设置 registry.Info.ServiceName 为空时的兜底服务名，
+// WithDefaultServiceName 设置 kregistry.Info.ServiceName 为空时的兜底服务名，
 // 优先于 ServiceClient Init 声明的自身服务名。
 //
-// Kitex 填进 registry.Info.ServiceName 的值与 ServiceInfo.ServiceName 不同源，
+// Kitex 填进 kregistry.Info.ServiceName 的值与 ServiceInfo.ServiceName 不同源，
 // 实测会是空串（#93）；不兜底则 sdbridge.ToInstance 直接报
 // "registry: service name is empty"，注册失败导致服务端进程起来就退出。
 // 语义单源见 [nnsreg.WithDefaultServiceName]。

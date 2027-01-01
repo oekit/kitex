@@ -16,7 +16,7 @@ go get github.com/oekit/kitex@v0.17.0
 为 CloudWeGo Kitex 提供生产级运行时集成：klog→logx 日志桥接（caller 归属已修正）、
 `RunServer` 接 bootstrap 优雅退出、`WithBizErrorBridge` 对端业务异常→ekit BizError 桥接、
 `NewPanicLogMiddleware`/`SetDefaultPanicHandler` panic 收编；
-子包 `nns/kitex` 与 `registry/kitex`（注册发现）、`observability`（kitexprom 方法级指标）、
+子包 `nns` 与 `registry`（注册发现）、`observability`（kitexprom 方法级指标）、
 `kitexmeta`（trace_id/业务元信息跨 RPC 透传）、`rpcx`（Kitex 客户端通用构造约定：NNS 发现优先/
 静态回退、超时、方法级指标、可选观测性 suite 注入、trace_id 透传，自 Fuxi `pkg/rpcx` 下沉）；
 **嵌套模块**（独立发版、依赖隔离）：

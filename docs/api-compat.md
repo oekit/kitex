@@ -33,8 +33,8 @@ level / since 逐条一致。
 | 根模块 | `chainmw` | Experimental | v0.13.0 | core/chain 中间件栈接入 Kitex（ToKitex/ServerContext） |
 | 根模块 | `dualcontract` | Experimental | v0.8.0 | hz/kitex 双传输契约防漂移原语（ShapeOf/DiffShapes/AssertSameShape + 幂等键常量） |
 | 根模块 | `kitexmeta` | Experimental | v0.6.1 | kitex transmeta ↔ traceid 元数据透传桥 |
-| 根模块 | `nns/kitex` | Experimental | v0.1.0 | NNS 门面到 Kitex 的适配器（NewRegistry：mock/静态实例/缓存 + singleflight） |
-| 根模块 | `registry/kitex` | Stable | v0.13.0 | registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver） |
+| 根模块 | `nns` | Experimental | v0.18.0 | NNS 门面到 Kitex 的适配器（NewRegistry：mock/静态实例/缓存 + singleflight） |
+| 根模块 | `registry` | Stable | v0.18.0 | registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver） |
 | 根模块 | `rpcx` | Experimental | v0.16.0 | Kitex 客户端通用构造约定（NNS 发现/静态回退、超时、方法级指标、可选 suite 注入、trace_id TTHeader 透传） |
 | 根模块 | `transportx` | Experimental | v0.6.0 | Kitex ctx → core/transport 适配（metainfo 后端 + 原地写语义） |
 | 根模块 | `cmd/thrift2openapi` | Experimental | v0.7.12 | thrift IDL（api.* 注解）→ OpenAPI 3.0 生成器 CLI（package main；原纯 CLI 嵌套模块已并回根模块） |
@@ -75,11 +75,13 @@ v0.7.19/v0.8.0（#209 裸 Option → DualContractOption 改名随 v0.7.19 tag �
   BOM 快照登记。v0.11.0 后导出面零变化（v0.11.1 薄壳化「选项零 breaking」、
   v0.11.2 kitexmeta 修复）⇒ Stable，承诺自 v0.11.1（最后 breaking v0.11.0 的
   下一发布版）起。
-- **registry/kitex**：1 个仓——生产 2 个 import 文件（kitex-examples）。自
+- **registry**：1 个仓——生产 2 个 import 文件（kitex-examples）。自
   v0.1.0 首发零已公告 breaking（v0.8.5/#212 预算化 additive、v0.11.1 薄壳化
   明示零 breaking）；v0.13.0 BREAKING 兼容清理删除不可用的导出
-  `ResolverOption` 及 `NewResolver` 的 `opts ...ResolverOption` 形参 ⇒
-  Stable，承诺自 **v0.13.0** 起算。
+  `ResolverOption` 及 `NewResolver` 的 `opts ...ResolverOption` 形参；
+  v0.18.0 BREAKING 路径拍平 `registry/kitex` → `registry`（对齐 hertz/registry
+  孪生的平铺形态与 ereg 别名；import 路径变更、导出签名零变化）⇒
+  Stable，承诺自 **v0.18.0** 起算。
 - **chainmw**：外部生产消费方 0 个仓；v0.6.0 立包，v0.9.0 为 additive；v0.13.0
   BREAKING 兼容清理：`ToKitex`/`ServerContext` 返回 `endpoint.Middleware`
   （参数 `endpoint.Endpoint`，可直接传给 `server.WithMiddleware`）⇒
@@ -92,10 +94,11 @@ v0.7.19/v0.8.0（#209 裸 Option → DualContractOption 改名随 v0.7.19 tag �
   承诺自 v0.8.0（该 breaking 的下一发布版）起。
 - **kitexmeta**：外部生产消费方 0 个仓；v0.6.0 迁移至模块根（导入路径 breaking）
   ⇒ Experimental，承诺自 v0.6.1 起。
-- **nns/kitex**：外部生产消费方 0 个仓（kitex-examples 走 registry/kitex）；
+- **nns**：外部生产消费方 0 个仓（kitex-examples 走 registry）；
   自 v0.1.0 零已公告 breaking（#212/#398 additive；v0.10.4 薄壳化签名不变、
-  错误前缀变更已文档化「调用方不应解析文案」）⇒ Experimental，承诺自
-  v0.1.0 起。
+  错误前缀变更已文档化「调用方不应解析文案」）；v0.18.0 BREAKING 路径拍平
+  `nns/kitex` → `nns`（同批，import 路径变更、导出签名零变化）⇒
+  Experimental，承诺自 v0.18.0 起。
 - **kitexprom**：外部生产消费方 0 个仓；自 v0.1.0 零已公告 breaking
   （v0.11.1 构造期 fail-fast 为仓规收敛）⇒ Experimental，承诺自 v0.1.0 起。
 - **internal/e2e 与 kitex_gen 两生成包**：internal 约束外部引用恒为 0

@@ -4,7 +4,7 @@
 > 当前版本：`v0.17.0` · module：`github.com/oekit/kitex` · org：[oekit = Open Easy Kit](https://oekit.github.io)
 
 ## 本仓包含
-`./`、`chainmw/`、`cmd/thrift2openapi/`、`dualcontract/`、`internal/e2e/`、`internal/e2e/kitex_gen/kitex/echo/`、`internal/e2e/kitex_gen/kitex/echo/echoservice/`、`kitexmeta/`、`nns/kitex/`、`observability/metrics/instrumentation/kitexprom/`、`registry/kitex/`、`rpcx/`、`transportx/`
+`./`、`chainmw/`、`cmd/thrift2openapi/`、`dualcontract/`、`internal/e2e/`、`internal/e2e/kitex_gen/kitex/echo/`、`internal/e2e/kitex_gen/kitex/echo/echoservice/`、`kitexmeta/`、`nns/`、`observability/metrics/instrumentation/kitexprom/`、`registry/`、`rpcx/`、`transportx/`
 
 ### 嵌套模块（独立发版 · 依赖隔离，v0.7.0 起）
 - `observability/tracing/instrumentation/kitexotel/` → module `github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel`
