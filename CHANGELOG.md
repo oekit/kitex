@@ -1,5 +1,11 @@
 # Changelog — oekit/kitex
 
+## [nacosgov/v0.2.8] — 2027-01-01
+
+- NewGovernanceConfig 守卫同拒 typed-nil 客户端——(*config_client.ConfigClient)(nil) 此前构造成功、首个治理订阅点才 panic（#544）；该修复仅随根 v0.15.3 发版、嵌套 tag 漏发，本版补发；上游 cloudwego/kitex v0.16.4 → v0.17.0、bytedance/gopkg v0.1.4 → v0.2.0（#546 #549）；矩阵依赖地板对齐（concurrency v0.55.8、core v0.25.6、logx v0.20.2、metrics v0.8.4、pkg v0.94.4、registry v0.12.4、registry/nacos v0.4.3）
+
+关联问题单：kitex#544。
+
 ## [v0.17.0] — 2027-01-01
 
 - BREAKING：`cmd/thrift2openapi` 并回根模块——删除嵌套 go.mod（合并零新依赖模块：thriftgo / yaml.v3 已在根 require 图内）；import 路径不变，下游把 require 从 `github.com/oekit/kitex/cmd/thrift2openapi` 改为 `github.com/oekit/kitex` 即可，原嵌套 tag `cmd/thrift2openapi/v0.1.x` 保留可解析；包由根清单登记为 Experimental（#557）
