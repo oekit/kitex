@@ -4,6 +4,8 @@
 // 本文件定义 OpenAPI 3.0 文档的最小类型层。刻意不引第三方 OpenAPI 库：
 // 输出面的结构由本包显式拥有，schema/路径一律用**有序**切片而非 map，
 // 保证同一 IDL 的生成结果逐字节稳定（golden 测试可钉）。
+//
+// 生命周期: Experimental
 package main
 
 import "fmt"

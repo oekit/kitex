@@ -4,13 +4,15 @@
 > 当前版本：`v0.15.3` · module：`github.com/oekit/kitex` · org：[oekit = Open Easy Kit](https://oekit.github.io)
 
 ## 本仓包含
-`./`、`chainmw/`、`dualcontract/`、`internal/e2e/`、`internal/e2e/kitex_gen/kitex/echo/`、`internal/e2e/kitex_gen/kitex/echo/echoservice/`、`kitexmeta/`、`nns/kitex/`、`observability/metrics/instrumentation/kitexprom/`、`registry/kitex/`、`rpcx/`、`transportx/`
+`./`、`chainmw/`、`cmd/thrift2openapi/`、`dualcontract/`、`internal/e2e/`、`internal/e2e/kitex_gen/kitex/echo/`、`internal/e2e/kitex_gen/kitex/echo/echoservice/`、`kitexmeta/`、`nns/kitex/`、`observability/metrics/instrumentation/kitexprom/`、`registry/kitex/`、`rpcx/`、`transportx/`
 
 ### 嵌套模块（独立发版 · 依赖隔离，v0.7.0 起）
 - `observability/tracing/instrumentation/kitexotel/` → module `github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel`
 - `istio/` → module `github.com/oekit/kitex/istio`
 - `nacosgov/` → module `github.com/oekit/kitex/nacosgov`（Nacos 治理配置热更：nacos-sdk-go 重依赖隔离）
-- `cmd/thrift2openapi/` → module `github.com/oekit/kitex/cmd/thrift2openapi`（thrift→OpenAPI 生成器 CLI，thriftgo 解析器依赖隔离在子模块内，#124）
+
+`cmd/thrift2openapi/` 原为纯 CLI 嵌套模块（#124），2027-01 并回根模块：依赖增量实测
+0 模块（thriftgo / yaml.v3 已在根 require 图内），包由根清单登记为 Experimental。
 
 **为什么拆**：obs-opentelemetry / xds 的 go.mod 把 `apache/thrift` 抬到 v0.16.0，
 而 thrift v0.16 的协议方法多了 `context.Context` 首参 ⇒ 留在根模块时，**任何

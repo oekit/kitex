@@ -17,11 +17,9 @@
 #   - nacosgov/（nacosgov/vX.Y.Z 线）
 #   - istio/（istio/vX.Y.Z 线）
 #   - observability/tracing/instrumentation/kitexotel/（同名前缀 tag 线）
-#   - cmd/thrift2openapi/（cmd/thrift2openapi/vX.Y.Z 线）——**纯 CLI 工具模块**：
-#     全部文件均为 package main，无生产库包。门禁 discover_packages 对该目录
-#     返回 {"."}（含生产 .go 即纳入），但本仓 CI 只对「已建册模块」跑门禁
-#     （根 + 3 个库嵌套模块），不为纯命令模块立兼容承诺（无库消费面可承诺）；
-#     父模块门禁在嵌套 go.mod 边界自动截断，不会越界登记它的包。
+#   （cmd/thrift2openapi/ 原纯 CLI 嵌套模块已并回根模块（2027-01）——依赖增量实测
+#     0 模块（thriftgo / gopkg.in/yaml.v3 已在根 require 图内），包在本清单登记为
+#     Experimental，不再有独立 go.mod / tag 线。）
 #
 # 「实测消费方」的口径（可复算）：候选集 = oekit 工作区（矩阵各仓的公共父目录）
 # 里除 kitex 自身外的全部 git 仓，逐仓扫 HEAD 源码里 github.com/oekit/kitex
@@ -48,7 +46,7 @@ packages:
     since: v0.13.0
     reason: ekit registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver，kregistry.Registry 接口满足 + *kregistry.Info 转换）。实测消费方 1 个仓：生产 2 个 import 文件（kitex-examples）——kitex-examples 的 Nacos 接线直接以本包为契约。自 v0.1.0 拆分首发以来导出面零已公告 breaking：v0.8.5 注册预算/权重兜底接 sdbridge 单源（additive）、#212 预算补齐（additive）、v0.11.1 直连孪生薄壳化（CHANGELOG 明示「选项零 breaking」）；v0.13.0 BREAKING 兼容清理：删除不可用的导出 ResolverOption 类型及 NewResolver 的 opts ...ResolverOption 形参（无导出 option 构造器、目标结构未导出）⇒ 有真实生产下游，承诺自 v0.13.0 起算。
 
-  # ── Experimental（10 个）：零外部生产下游 / internal 部件，不承诺兼容 ──
+  # ── Experimental（11 个）：零外部生产下游 / internal 部件，不承诺兼容 ──
   - pkg: chainmw
     level: Experimental
     since: v0.13.0
@@ -73,6 +71,10 @@ packages:
     level: Experimental
     since: v0.6.0
     reason: Kitex ctx 到 core/transport 抽象的适配（metainfo 后端 + ctx 盒子指针原地写语义 + ReplyHeader backward 回传）。实测外部生产消费方 0 个仓。v0.6.0 随主包提升同 train 立包；v0.9.0 ReplyHeader 改 metainfo.SendBackwardValue 修复 MetadataPropagate 恒 no-op（行为向文档已声明语义收敛的修复，非 breaking）⇒ 承诺自首次落地版 v0.6.0 起；零下游保持 Experimental。
+  - pkg: cmd/thrift2openapi
+    level: Experimental
+    since: v0.7.12
+    reason: thrift IDL（api.* 注解体系）→ OpenAPI 3.0 文档生成器 CLI（package main，无库消费面；实测外部生产消费方 0 个仓）。原为嵌套模块 cmd/thrift2openapi/vX.Y.Z 线（v0.1.0 起，thriftgo 解析器依赖隔离在此）；2027-01 并回根模块——合并依赖增量为 0 模块（thriftgo / gopkg.in/yaml.v3 已在根 require 图内，tidy 仅把两条 indirect 提为 direct）；since 按复算公式取首次含该包目录的顶层 tag v0.7.12。零库消费面 ⇒ Experimental。
   - pkg: observability/metrics/instrumentation/kitexprom
     level: Experimental
     since: v0.1.0
