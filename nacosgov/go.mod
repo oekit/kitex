@@ -20,7 +20,7 @@ require (
 	github.com/oekit/logx v0.20.2
 	github.com/oekit/metrics v0.8.4
 	github.com/oekit/pkg v0.94.4
-	github.com/oekit/registry/nacos v0.4.2
+	github.com/oekit/registry/nacos v0.4.3
 	github.com/prometheus/client_golang v1.25.0
 )
 
@@ -88,7 +88,6 @@ require (
 	github.com/tidwall/pretty v1.3.1 // indirect
 	github.com/tjfoc/gmsm v1.4.1 // indirect
 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
-	go.uber.org/atomic v1.12.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
