@@ -17,9 +17,9 @@
 #   - nacosgov/（nacosgov/vX.Y.Z 线）
 #   - istio/（istio/vX.Y.Z 线）
 #   - observability/tracing/instrumentation/kitexotel/（同名前缀 tag 线）
-#   （cmd/thrift2openapi/ 原纯 CLI 嵌套模块已并回根模块（2027-01）——依赖增量实测
+#   （thrift2openapi/（原 cmd/thrift2openapi/）原纯 CLI 嵌套模块已并回根模块（2027-01）——依赖增量实测
 #     0 模块（thriftgo / gopkg.in/yaml.v3 已在根 require 图内），包在本清单登记为
-#     Experimental，不再有独立 go.mod / tag 线。）
+#     Experimental，不再有独立 go.mod / tag 线；同批路径拍平 cmd/thrift2openapi → thrift2openapi。）
 #
 # 「实测消费方」的口径（可复算）：候选集 = oekit 工作区（矩阵各仓的公共父目录）
 # 里除 kitex 自身外的全部 git 仓，逐仓扫 HEAD 源码里 github.com/oekit/kitex
@@ -71,10 +71,10 @@ packages:
     level: Experimental
     since: v0.6.0
     reason: Kitex ctx 到 core/transport 抽象的适配（metainfo 后端 + ctx 盒子指针原地写语义 + ReplyHeader backward 回传）。实测外部生产消费方 0 个仓。v0.6.0 随主包提升同 train 立包；v0.9.0 ReplyHeader 改 metainfo.SendBackwardValue 修复 MetadataPropagate 恒 no-op（行为向文档已声明语义收敛的修复，非 breaking）⇒ 承诺自首次落地版 v0.6.0 起；零下游保持 Experimental。
-  - pkg: cmd/thrift2openapi
+  - pkg: thrift2openapi
     level: Experimental
-    since: v0.7.12
-    reason: thrift IDL（api.* 注解体系）→ OpenAPI 3.0 文档生成器 CLI（package main，无库消费面；实测外部生产消费方 0 个仓）。原为嵌套模块 cmd/thrift2openapi/vX.Y.Z 线（v0.1.0 起，thriftgo 解析器依赖隔离在此）；2027-01 并回根模块——合并依赖增量为 0 模块（thriftgo / gopkg.in/yaml.v3 已在根 require 图内，tidy 仅把两条 indirect 提为 direct）；since 按复算公式取首次含该包目录的顶层 tag v0.7.12。零库消费面 ⇒ Experimental。
+    since: v0.18.0
+    reason: thrift IDL（api.* 注解体系）→ OpenAPI 3.0 文档生成器 CLI（package main，无库消费面；实测外部生产消费方 0 个仓）。原为嵌套模块 cmd/thrift2openapi/vX.Y.Z 线（v0.1.0 起，thriftgo 解析器依赖隔离在此）；2027-01 并回根模块——合并依赖增量为 0 模块（thriftgo / gopkg.in/yaml.v3 已在根 require 图内，tidy 仅把两条 indirect 提为 direct）；since 按复算公式取首次含该包目录的顶层 tag v0.7.12；v0.18.0 BREAKING 路径拍平 cmd/thrift2openapi → thrift2openapi（go install 行变更；全 org 唯一 cmd/ 目录、单子项，本清单唯一带 cmd/ 前缀的包条目；package main 零库消费面、签名零变化）⇒ 承诺自 v0.18.0 起算。零库消费面 ⇒ Experimental。
   - pkg: observability/metrics/instrumentation/kitexprom
     level: Experimental
     since: v0.1.0

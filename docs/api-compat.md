@@ -37,7 +37,7 @@ level / since 逐条一致。
 | 根模块 | `registry` | Stable | v0.18.0 | registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver） |
 | 根模块 | `rpcx` | Experimental | v0.16.0 | Kitex 客户端通用构造约定（NNS 发现/静态回退、超时、方法级指标、可选 suite 注入、trace_id TTHeader 透传） |
 | 根模块 | `transportx` | Experimental | v0.6.0 | Kitex ctx → core/transport 适配（metainfo 后端 + 原地写语义） |
-| 根模块 | `cmd/thrift2openapi` | Experimental | v0.7.12 | thrift IDL（api.* 注解）→ OpenAPI 3.0 生成器 CLI（package main；原纯 CLI 嵌套模块已并回根模块） |
+| 根模块 | `thrift2openapi` | Experimental | v0.18.0 | thrift IDL（api.* 注解）→ OpenAPI 3.0 生成器 CLI（package main；原纯 CLI 嵌套模块已并回根模块，同批路径拍平 cmd/thrift2openapi → thrift2openapi） |
 | 根模块 | `observability/metrics/instrumentation/kitexprom` | Experimental | v0.1.0 | kitex-contrib/monitor-prometheus 桥接（方法级 RPC 指标进调用方 Registry） |
 | 根模块 | `internal/e2e` | Experimental | v0.8.7 | 本仓共用的 kitex e2e 测试基座（startEchoServer，internal 挡外部引用） |
 | 根模块 | `internal/e2e/kitex_gen/kitex/echo` | Experimental | v0.1.0 | Kitex 生成的 echo IDL 代码（e2e 自用生成代码，internal） |
@@ -113,10 +113,12 @@ v0.7.19/v0.8.0（#209 裸 Option → DualContractOption 改名随 v0.7.19 tag �
   suite 形态承自 ekit 拆分前实现；嵌套线 v0.1.0 首发以来零已公告 breaking
   （v0.7.0 仅锁步版本号修复，其后均为地板对齐/修复/测试对齐）⇒ Stable，
   承诺自 v0.1.0 起。
-- **cmd/thrift2openapi**：纯 CLI 工具（package main，无库消费面，外部生产消费方
+- **thrift2openapi**：纯 CLI 工具（package main，无库消费面，外部生产消费方
   0 个仓）。原为嵌套模块 cmd/thrift2openapi/vX.Y.Z 线（v0.1.0 起，thriftgo 解析器
   隔离在此）；2027-01 并回根模块——依赖增量实测 0 模块（thriftgo / yaml.v3 已在根
-  require 图内）；since 按复算公式取首次含该包目录的顶层 tag v0.7.12 ⇒ Experimental。
+  require 图内）；since 按复算公式取首次含该包目录的顶层 tag v0.7.12；v0.18.0
+  BREAKING 路径拍平 `cmd/thrift2openapi` → `thrift2openapi`（go install 行变更，
+  package main 零库消费面、签名零变化）⇒ 承诺自 v0.18.0 起算。
 
 `since` 复算方法（根模块按顶层 tag 线；嵌套模块按各自 `<rel>/vX.Y.Z` 线）：
 
@@ -137,7 +139,8 @@ git tag --contains "$sha" --sort=v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'
 嵌套模块 `cmd/thrift2openapi/` 已并回根模块（2027-01）：独立的
 `cmd/thrift2openapi/go.mod` 已删除，不再有 `cmd/thrift2openapi/vX.Y.Z` tag 线，
 其包成为根模块生产包并由根清单登记为 Experimental（依赖增量实测 0 模块：
-thriftgo / yaml.v3 已在根 require 图内）。消费方 import 路径不变；若同时 require
+thriftgo / yaml.v3 已在根 require 图内）。消费方 import 路径在并回时不变（v0.18.0 另行路径拍平 cmd/thrift2openapi →
+thrift2openapi，go install 行需同步）；若同时 require
 旧嵌套模块版本与新根模块版本会撞同包 ambiguous import，需移除旧嵌套 require。
 
 ## 维护纪律
