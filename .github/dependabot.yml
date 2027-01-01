@@ -17,6 +17,7 @@ updates:
   # 2026-12-02 审计补登 /nacosgov；并修复 kitexotel 条目尾部误并入的重复
   # `directory: /cmd/thrift2openapi` 键——YAML 重复键后者覆盖前者 ⇒ kitexotel
   # 实际从未被登记（正是上述「无任何报错」的静默冻结形态）。
+  # 2027-01：cmd/thrift2openapi 并回根模块（go.mod 删除），条目随删。
   - package-ecosystem: gomod
     directory: /istio
     schedule:
@@ -27,14 +28,6 @@ updates:
           - "*"
   - package-ecosystem: gomod
     directory: /observability/tracing/instrumentation/kitexotel
-    schedule:
-      interval: weekly
-    groups:
-      all-deps:
-        patterns:
-          - "*"
-  - package-ecosystem: gomod
-    directory: /cmd/thrift2openapi
     schedule:
       interval: weekly
     groups:

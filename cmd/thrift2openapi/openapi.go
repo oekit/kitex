@@ -4,6 +4,8 @@
 // 本文件定义 OpenAPI 3.0 文档的最小类型层。刻意不引第三方 OpenAPI 库：
 // 输出面的结构由本包显式拥有，schema/路径一律用**有序**切片而非 map，
 // 保证同一 IDL 的生成结果逐字节稳定（golden 测试可钉）。
+//
+// 生命周期: Experimental
 package main
 
 import "fmt"
@@ -185,8 +187,8 @@ type SecurityReqs struct {
 }
 
 // MarshalYAML 非空时输出 [{scheme: []}]，空（免鉴权）时输出 []。
-func (s *SecurityReqs) MarshalYAML() (any, error) {
-	out := []yamlMapSlice{}
+func (s *SecurityReqs) MarshalYAML() (any, error) { //nolint:unparam // yaml.v3 运行时按 (any, error) 签名鸭子类型识别 Marshaler，error 恒 nil 是契约形态
+	out := make([]yamlMapSlice, 0, len(s.Schemes))
 	for _, scheme := range s.Schemes {
 		m := yamlMapSlice{}
 		m.set(scheme, []string{})
