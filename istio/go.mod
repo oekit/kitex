@@ -15,7 +15,7 @@ go 1.26.0
 //
 // 隔离方向：父←子。本模块依赖 kitex-contrib/xds，父仓根模块不依赖它。
 require (
-	github.com/cloudwego/kitex v0.16.4
+	github.com/cloudwego/kitex v0.17.0
 	github.com/kitex-contrib/xds v0.4.2
 )
 
