@@ -35,6 +35,7 @@ level / since 逐条一致。
 | 根模块 | `kitexmeta` | Experimental | v0.6.1 | kitex transmeta ↔ traceid 元数据透传桥 |
 | 根模块 | `nns/kitex` | Experimental | v0.1.0 | NNS 门面到 Kitex 的适配器（NewRegistry：mock/静态实例/缓存 + singleflight） |
 | 根模块 | `registry/kitex` | Stable | v0.13.0 | registry SPI 到 Kitex 的注册/解析适配器（NewRegistry/NewResolver） |
+| 根模块 | `rpcx` | Experimental | v0.16.0 | Kitex 客户端通用构造约定（NNS 发现/静态回退、超时、方法级指标、可选 suite 注入、trace_id TTHeader 透传） |
 | 根模块 | `transportx` | Experimental | v0.6.0 | Kitex ctx → core/transport 适配（metainfo 后端 + 原地写语义） |
 | 根模块 | `observability/metrics/instrumentation/kitexprom` | Experimental | v0.1.0 | kitex-contrib/monitor-prometheus 桥接（方法级 RPC 指标进调用方 Registry） |
 | 根模块 | `internal/e2e` | Experimental | v0.8.7 | 本仓共用的 kitex e2e 测试基座（startEchoServer，internal 挡外部引用） |
@@ -43,7 +44,6 @@ level / since 逐条一致。
 | nacosgov | `.`（根包） | Experimental | v0.2.1 | Nacos 治理配置族（GovernanceConfig 类别 dataId：retry/rpc_timeout/circuit_break/degradation/limit + Client/ServerSuite + RunWithGovernance） |
 | istio | `.`（根包） | Experimental | v0.1.0 | Kitex xDS / Proxyless / Istio 集成桥接（InitXDS/NewXDSClientOption） |
 | observability/tracing/instrumentation/kitexotel | `.`（根包） | Stable | v0.1.0 | Kitex OTel tracing/metrics 一键接入（NewServerTracingSuite/NewClientTracingSuite + 选项族） |
-| rpcx | `.`（根包） | Experimental | v0.2.0 | Kitex 客户端通用构造约定（NNS 发现/静态回退、超时、OTel suite、方法级指标、trace_id TTHeader 透传） |
 
 `since` 的口径 = **当前级别承诺的起点**（口径书第二节唯一公式）：该包最后一次
 已公告 breaking 之后的下一个已发布版本；若自落地以来从未有过 breaking，则取
@@ -54,7 +54,7 @@ level / since 逐条一致。
 Stable 承诺覆盖：导出符号的存在性、签名、文档化的可观测语义。不覆盖：未导出
 符号、内部实现、日志/错误文案的逐字措辞（除非 godoc 明确将其声明为契约）。
 
-本波无 Deprecated 包，也无已标 `// Deprecated:` 的导出符号；五份清单的
+本波无 Deprecated 包，也无已标 `// Deprecated:` 的导出符号；四份清单的
 `symbols` 段均为空。
 
 ## 分级依据（可复算）
@@ -119,11 +119,11 @@ git tag --contains "$sha" --sort=v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$'
 
 ## 嵌套模块各自成册
 
-`nacosgov/`、`istio/`、`rpcx/` 与 `observability/tracing/instrumentation/kitexotel/`
+`nacosgov/`、`istio/` 与 `observability/tracing/instrumentation/kitexotel/`
 自带 `go.mod`（module `github.com/oekit/kitex/nacosgov`、`.../istio`、
-`.../rpcx`、`.../observability/tracing/instrumentation/kitexotel`）与各自的
+`.../observability/tracing/instrumentation/kitexotel`）与各自的
 `<rel>/vX.Y.Z` tag 线，是**独立模块**：根模块清单不登记它们的包，它们各自有
-`api-lifecycle.yaml`，CI 对已建册的五个模块各跑一次门禁（判据按各自 `go.mod`
+`api-lifecycle.yaml`，CI 对已建册的四个模块各跑一次门禁（判据按各自 `go.mod`
 读 module 路径，replacement 只允许指向本模块内的符号）。
 
 嵌套模块 `cmd/thrift2openapi/` 是**纯 CLI 工具模块**：全部生产文件均为

@@ -17,12 +17,13 @@ go get github.com/oekit/kitex@v0.15.3
 `RunServer` 接 bootstrap 优雅退出、`WithBizErrorBridge` 对端业务异常→ekit BizError 桥接、
 `NewPanicLogMiddleware`/`SetDefaultPanicHandler` panic 收编；
 子包 `nns/kitex` 与 `registry/kitex`（注册发现）、`observability`（kitexprom 方法级指标）、
-`kitexmeta`（trace_id/业务元信息跨 RPC 透传）；**嵌套模块**（独立发版、依赖隔离）：
-`nacosgov`（Nacos 治理配置热更：`NewGovernanceConfig` retry/rpc_timeout/circuit_breaker/degradation/limiter
+`kitexmeta`（trace_id/业务元信息跨 RPC 透传）、`rpcx`（Kitex 客户端通用构造约定：NNS 发现优先/
+静态回退、超时、方法级指标、可选观测性 suite 注入、trace_id 透传，自 Fuxi `pkg/rpcx` 下沉）；
+**嵌套模块**（独立发版、依赖隔离）：
+`nacosgov`（Nacos 治理配置热更：`NewGovernanceConfig` retry/rpc_timeout/circuit_break/degradation/limiter
 全量同步语义 + `ClientSuite`/`ServerSuite` 一键装配（含 degradation 降级类 `WithFallback`，fallback 在链外兜底） + `RunWithGovernance` 优雅关停一行接线）、
 `observability/tracing/instrumentation/kitexotel`（OTel 链路接入）、`istio`（xDS 动态熔断，
-Proxyless 对接 Istio，原独立微库已收编）、`rpcx`（Kitex 客户端通用构造约定：NNS 发现优先/
-静态回退、RPC 与连接超时、OTel suite、方法级指标、trace_id TTHeader 透传，自 Fuxi `pkg/rpcx` 下沉）。
+Proxyless 对接 Istio，原独立微库已收编）。
 
 > ⚠️ v0.7.0 起 `kitexotel` 与 `istio` 拆为**嵌套模块**：obs-opentelemetry / xds 会把
 > apache/thrift 抬到 v0.16.0，留在根模块会打断下游按 thrift 0.13 生成的 Thrift 代码
@@ -32,7 +33,6 @@ Proxyless 对接 Istio，原独立微库已收编）、`rpcx`（Kitex 客户端�
 go get github.com/oekit/kitex/nacosgov@latest                                        # Nacos 治理热更
 go get github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel@latest  # OTel 链路
 go get github.com/oekit/kitex/istio@latest                                           # xDS 动态熔断
-go get github.com/oekit/kitex/rpcx@latest                                            # Kitex 客户端构造约定
 ```
 
 > ⚠️ **嵌套模块独立按需发版**（v0.7.0 起拆出，#44/#425）：各嵌套模块**不再与根

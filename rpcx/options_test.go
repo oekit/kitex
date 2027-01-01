@@ -100,6 +100,36 @@ func TestNewOptions_NilOptionIsSkipped(t *testing.T) {
 	}
 }
 
+// 观测性 suite 由调用方注入（如 kitexotel.NewClientTracingSuite()）：本包不绑定
+// kitexotel，才能留在根模块而不破红线。缺省不装。
+func TestNewOptions_SuiteOption(t *testing.T) {
+	o, err := NewOptions("127.0.0.1:9000", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Suite != nil {
+		t.Fatalf("default Suite = %v, want nil", o.Suite)
+	}
+
+	fake := &fakeSuite{}
+	o, err = NewOptions("127.0.0.1:9000", 0, WithSuite(fake))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Suite != fake {
+		t.Fatalf("Suite = %p, want %p", o.Suite, fake)
+	}
+
+	// nil suite = 显式回退缺省，不算非法值。
+	if _, err := NewOptions("127.0.0.1:9000", 0, WithSuite(nil)); err != nil {
+		t.Fatalf("WithSuite(nil): unexpected error %v", err)
+	}
+}
+
+type fakeSuite struct{}
+
+func (*fakeSuite) Options() []client.Option { return nil }
+
 func TestResolveDiscoveryName(t *testing.T) {
 	for _, tc := range []struct {
 		configured, fallback, want string

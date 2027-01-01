@@ -9,9 +9,11 @@ import (
 	"github.com/cloudwego/kitex/client"
 	"github.com/cloudwego/kitex/pkg/loadbalance"
 	"github.com/cloudwego/kitex/pkg/loadbalance/lbcache"
+	"github.com/cloudwego/kitex/pkg/transmeta"
+	"github.com/cloudwego/kitex/transport"
+	"github.com/oekit/kitex/kitexmeta"
 	nnskitex "github.com/oekit/kitex/nns/kitex"
 	kitexprom "github.com/oekit/kitex/observability/metrics/instrumentation/kitexprom"
-	kitexotel "github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel"
 	emetrics "github.com/oekit/metrics"
 	nnsclient "github.com/oekit/nns/client"
 	"github.com/oekit/registry"
@@ -31,6 +33,9 @@ type Options struct {
 	ConnectTimeout time.Duration
 	Trace          bool
 	DiscoveryName  string
+	// Suite 可选的观测性 suite（如 kitexotel.NewClientTracingSuite()），由调用方
+	// 注入——本包不 import kitexotel 以留在根模块（红线），见 [WithSuite]。
+	Suite client.Suite
 }
 
 // ClientOption 客户端构造选项。
@@ -56,6 +61,16 @@ func WithRPCTimeout(d time.Duration) ClientOption {
 // [DefaultConnectTimeout] 就不传本选项。
 func WithConnectTimeout(d time.Duration) ClientOption {
 	return func(o *Options) { o.ConnectTimeout = d }
+}
+
+// WithSuite 注入观测性 suite（通常 kitexotel.NewClientTracingSuite()）。nil = 不装。
+//
+// 为什么是注入而不是内置：kitexotel 经 obs-opentelemetry 把 apache/thrift 抬到
+// v0.16，根模块红线禁止引用；做成嵌套模块只为这一行不值得（独立 go.mod / tag 线
+// / dependabot / 清单登记的持续税）。要 OTel 的下游本就 import kitexotel，多写
+// 一行；不要的下游不付依赖税。
+func WithSuite(s client.Suite) ClientOption {
+	return func(o *Options) { o.Suite = s }
 }
 
 // WithDiscoveryName 设置 NNS 发现名；空值由各服务适配层回退到默认名。
@@ -122,22 +137,19 @@ func (o *Options) connectTimeout() time.Duration {
 // 解析时由 oekit 统一填充）。
 const DefaultWeight = int(registry.DefaultInstanceWeight)
 
-// ClientOptions 组装 kitex client option：超时、连接超时、OTel trace 透传、
-// Prometheus metrics、可选 trace_id 中间件，以及 NNS 优先 / 静态回退的发现配置。
-//
-// ⚠️ [ClientTraceMiddleware] 依赖 kitexotel suite 一并启用的 TTHeader 传输与
-// MetainfoClientHandler（metainfo 上线的必要条件，见 trace.go）。suite 当前恒装；
-// 若未来改为可选，trace 中间件必须随之显式接线，否则透传静默断链。
+// ClientOptions 组装 kitex client option：超时、连接超时、Prometheus metrics、
+// 可选观测性 suite、可选 trace_id 出站透传，以及 NNS 优先 / 静态回退的发现配置。
 func ClientOptions(o *Options) []client.Option {
 	copts := []client.Option{
 		client.WithRPCTimeout(o.rpcTimeout()),
 		client.WithConnectTimeout(o.connectTimeout()),
-		// 观测性（oekit/kitex）：OTel trace 透传（TTHeader metainfo）+ Prometheus metrics
-		client.WithSuite(kitexotel.NewClientTracingSuite()),
 		kitexprom.ClientOption(emetrics.Registry),
 	}
+	if o.Suite != nil {
+		copts = append(copts, client.WithSuite(o.Suite))
+	}
 	if o.Trace {
-		copts = append(copts, client.WithMiddleware(ClientTraceMiddleware()))
+		copts = append(copts, traceClientOptions()...)
 	}
 	if o.NNS != nil {
 		// ServiceClient 保留静态、缓存和发现降级链。Kitex 在整数转换后补齐非正权重。
@@ -151,4 +163,16 @@ func ClientOptions(o *Options) []client.Option {
 		copts = append(copts, client.WithHostPorts(o.Fallback))
 	}
 	return copts
+}
+
+// traceClientOptions 返回 trace_id 出站透传所需的三件：kitexmeta 的注入中间件
+// （extractor 为本包双源解析）+ metainfo 上线的两个必要条件（MetainfoClientHandler
+// 写出、TTHeader 传输携带）。不依赖 suite 是否注入；传输协议与 kitexotel 同款
+// transport.TTHeader，线上 framing 与 suite 在场时一致。
+func traceClientOptions() []client.Option {
+	return []client.Option{
+		client.WithMiddlewareBuilder(kitexmeta.WithMetaKeyExtractors(traceExtractor)),
+		client.WithMetaHandler(transmeta.MetainfoClientHandler),
+		client.WithTransportProtocol(transport.TTHeader),
+	}
 }

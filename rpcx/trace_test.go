@@ -52,19 +52,25 @@ func runMiddleware(t *testing.T, mw endpoint.Middleware, ctx context.Context) co
 	return got
 }
 
-func TestClientTraceMiddleware_OekitTraceIDWins(t *testing.T) {
+// clientTraceMiddleware 按生产路径装配：WithTraceMiddleware 把 traceExtractor
+// 交给 kitexmeta 的注入机器（WithMetaKeyExtractors）。
+func clientTraceMiddleware() endpoint.Middleware {
+	return kitexmeta.WithMetaKeyExtractors(traceExtractor)(context.Background())
+}
+
+func TestClientTrace_OekitTraceIDWins(t *testing.T) {
 	ctx := spanCtx(t, spanTraceIDHex, true)
 	ctx = traceid.ContextWith(ctx, oekitTraceID)
 
-	got := runMiddleware(t, ClientTraceMiddleware(), ctx)
+	got := runMiddleware(t, clientTraceMiddleware(), ctx)
 
 	if v, _ := metainfo.GetPersistentValue(got, TraceIDMetaKey); v != oekitTraceID {
 		t.Fatalf("persistent %s = %q, want oekit trace_id %q", TraceIDMetaKey, v, oekitTraceID)
 	}
 }
 
-func TestClientTraceMiddleware_FallsBackToSpanTrace(t *testing.T) {
-	got := runMiddleware(t, ClientTraceMiddleware(), spanCtx(t, spanTraceIDHex, true))
+func TestClientTrace_FallsBackToSpanTrace(t *testing.T) {
+	got := runMiddleware(t, clientTraceMiddleware(), spanCtx(t, spanTraceIDHex, true))
 
 	if v, _ := metainfo.GetPersistentValue(got, TraceIDMetaKey); v != spanTraceIDHex {
 		t.Fatalf("persistent %s = %q, want span trace ID %q", TraceIDMetaKey, v, spanTraceIDHex)
@@ -73,17 +79,19 @@ func TestClientTraceMiddleware_FallsBackToSpanTrace(t *testing.T) {
 
 // 透传只需要 TraceID；SpanID 零值的 SpanContext 也应带出 trace_id（与
 // traceid.SpanTraceFromContext 的 HasTraceID 判据一致）。
-func TestClientTraceMiddleware_TraceIDWithoutSpanID(t *testing.T) {
-	got := runMiddleware(t, ClientTraceMiddleware(), spanCtx(t, spanTraceIDHex, false))
+func TestClientTrace_TraceIDWithoutSpanID(t *testing.T) {
+	got := runMiddleware(t, clientTraceMiddleware(), spanCtx(t, spanTraceIDHex, false))
 
 	if v, _ := metainfo.GetPersistentValue(got, TraceIDMetaKey); v != spanTraceIDHex {
 		t.Fatalf("persistent %s = %q, want span trace ID %q", TraceIDMetaKey, v, spanTraceIDHex)
 	}
 }
 
-func TestClientTraceMiddleware_NoTracePassesThrough(t *testing.T) {
+// 两源皆空：extractor 返回 ok=false，kitexmeta 静默跳过——不伪造、不告警
+// （告警只针对 ok=true 但键/值为空的装配错误）。
+func TestClientTrace_NoTracePassesThrough(t *testing.T) {
 	var called bool
-	mw := ClientTraceMiddleware()
+	mw := clientTraceMiddleware()
 	ep := mw(func(ctx context.Context, req, resp interface{}) error {
 		called = true
 		if v, ok := metainfo.GetPersistentValue(ctx, TraceIDMetaKey); ok {
@@ -120,7 +128,7 @@ func TestServerTraceMiddleware_FallsBackToSpanTrace(t *testing.T) {
 	if id := traceid.FromContext(got); id != spanTraceIDHex {
 		t.Fatalf("traceid.FromContext = %q, want span trace ID %q", id, spanTraceIDHex)
 	}
-	// span 兜底只进 ctx 与瞬时桶，不进持久桶：不强制向下游转发，由 client 中间件重新双源解析。
+	// span 兜底只进 ctx 与瞬时桶，不进持久桶：不强制向下游转发，由 client 侧重新双源解析。
 	if v, ok := metainfo.GetPersistentValue(got, TraceIDMetaKey); ok {
 		t.Fatalf("unexpected persistent %s = %q", TraceIDMetaKey, v)
 	}
@@ -154,12 +162,10 @@ func TestTraceIDHeaderFromMeta(t *testing.T) {
 	}
 }
 
-// 与根模块 kitexmeta 同键同桶：rpcx 注入的 trace_id，kitexmeta 读得回；反向亦然。
-// 两套实现若有一方改键，这里先断。
-func TestTraceIDWireCompatWithKitexmeta(t *testing.T) {
-	ctx := traceid.ContextWith(context.Background(), oekitTraceID)
-	got := runMiddleware(t, ClientTraceMiddleware(), ctx)
-
+// 键与 kitexmeta 对齐：本包 extractor 注入的 trace_id，kitexmeta 读得回；
+// kitexmeta 写的持久键，TraceIDHeaderFromMeta 读得回。任何一方改键，这里先断。
+func TestTraceIDKeyParityWithKitexmeta(t *testing.T) {
+	got := runMiddleware(t, clientTraceMiddleware(), traceid.ContextWith(context.Background(), oekitTraceID))
 	if v := kitexmeta.TraceIDFromContext(got); v != oekitTraceID {
 		t.Fatalf("kitexmeta.TraceIDFromContext(rpcx-injected) = %q, want %q", v, oekitTraceID)
 	}
