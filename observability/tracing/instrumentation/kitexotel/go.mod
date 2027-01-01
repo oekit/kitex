@@ -20,8 +20,8 @@ go 1.26.0
 // `github.com/oekit/kitex/observability/tracing/instrumentation/kitexotel`，
 // 消费方会撞上 ambiguous import。v0.7.0 起该目录已随嵌套模块移出根仓。
 require (
-	github.com/bytedance/gopkg v0.1.4
-	github.com/cloudwego/kitex v0.16.4
+	github.com/bytedance/gopkg v0.2.0
+	github.com/cloudwego/kitex v0.17.0
 	github.com/kitex-contrib/obs-opentelemetry v0.3.0
 	github.com/oekit/kitex v0.15.3
 	go.opentelemetry.io/otel v1.48.0
@@ -38,7 +38,7 @@ require (
 	github.com/cloudwego/dynamicgo v0.9.3 // indirect
 	github.com/cloudwego/fastpb v0.0.6 // indirect
 	github.com/cloudwego/frugal v0.3.1 // indirect
-	github.com/cloudwego/gopkg v0.2.1 // indirect
+	github.com/cloudwego/gopkg v0.3.0 // indirect
 	github.com/cloudwego/localsession v0.2.2 // indirect
 	github.com/cloudwego/netpoll v0.7.5 // indirect
 	github.com/cloudwego/runtimex v0.1.2 // indirect
