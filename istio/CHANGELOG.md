@@ -3,6 +3,10 @@
 由 oekit/kitex v0.7.0 拆分而来（xDS / Proxyless / Istio 集成桥接独立成模块——
 kitex-contrib/xds 重依赖隔离在此，kitex 根仓回归零 apache/thrift）。
 
+## [v0.7.3] — 2027-01-01
+
+- 随本次 train 一并发布（只发嵌套模块，父模块本次不发版）
+
 ## [v0.7.2] — 2026-12-26
 
 - 随本次 train 一并发布（只发嵌套模块，父模块本次不发版）（kitex#519）
