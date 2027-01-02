@@ -37,6 +37,7 @@ package transportx
 import (
 	"context"
 	"slices"
+	"sync"
 
 	"github.com/bytedance/gopkg/cloud/metainfo"
 	"github.com/oekit/core/transport"
@@ -114,7 +115,21 @@ func (t *serverTransport) ReplyHeader() transport.Header {
 // metaHeader 实例字段）：同一 Transporter 的多次 RequestHeader() 调用共享
 // 同一盒子 ⇒ 经一个 header 实例的写入对后续取出的 header 实例可见——
 // 中间件链 A 写、B 读的复用语义（core/chainmw）依赖这一点。
+//
+// 与上游 cloudwego/kitex 的 pkg/utils/contextmap 同款：ctx 里放的是
+// **共享容器指针**，容器内部用 RWMutex 保护原地写，而不是每次写都
+// 克隆整张 map 再用 context.WithValue 叠一层 ctx。
 type headerStateKey struct{}
+
+// headerOverlay 是盒子 ctx 里共享的可变叠加层容器。
+//
+// 早期实现每次 Set/Add/Del 都 make 新 map 克隆整表并刷新 ctx value——n 个
+// 键的写序列是 O(n²) 拷贝与 n 次 ctx 链分配。共享容器把写降为 O(1) 均摊
+// （就地改 map），读侧在锁内克隆返回切片，调用方拿不到内部切片别名。
+type headerOverlay struct {
+	mu sync.RWMutex
+	m  map[string][]string
+}
 
 // metaHeader 适配 metainfo（经 ctx 盒子指针承载原地写语义；叠加层兜住
 // metainfo 单值模型与双桶分桶这两个原生限制）。
@@ -122,27 +137,35 @@ type metaHeader struct {
 	box *context.Context
 }
 
-// overlay 取当前叠加层快照（nil = 无经本 Header 写入的状态）。
-func (m *metaHeader) overlay() map[string][]string {
-	st, _ := (*m.box).Value(headerStateKey{}).(map[string][]string)
-	return st
+// overlay 取当前叠加层容器（nil = 无经本 Header 写入的状态）。
+func (m *metaHeader) overlay() *headerOverlay {
+	ov, _ := (*m.box).Value(headerStateKey{}).(*headerOverlay)
+	return ov
 }
 
-// writeOverlay 以 copy-on-write 更新叠加层并写回盒子。vals 为 nil 表示
-// 删除该键。每次写克隆整表：盒子共享给任意多个 header 实例，原地改共享
-// map 会让已取出的快照读到大括号内并发变异。
+// ensureOverlay 取共享容器，首次写入时创建并挂到盒子上（只挂一次）。
+func (m *metaHeader) ensureOverlay() *headerOverlay {
+	if ov := m.overlay(); ov != nil {
+		return ov
+	}
+	ov := &headerOverlay{m: make(map[string][]string)}
+	*m.box = context.WithValue(*m.box, headerStateKey{}, ov)
+	return ov
+}
+
+// writeOverlay 就地更新共享容器。vals 为 nil 表示删除该键。
+//
+// 所有权约定：vals 必须是调用方新造的切片（Set 的字面量 / Add 的
+// Values 克隆追加），函数直接接管，不再二次克隆——少一次整切片分配。
 func (m *metaHeader) writeOverlay(key string, vals []string) {
-	cur := m.overlay()
-	next := make(map[string][]string, len(cur)+1)
-	for k, v := range cur {
-		next[k] = v
-	}
+	ov := m.ensureOverlay()
+	ov.mu.Lock()
 	if vals == nil {
-		delete(next, key)
+		delete(ov.m, key)
 	} else {
-		next[key] = slices.Clone(vals)
+		ov.m[key] = vals
 	}
-	*m.box = context.WithValue(*m.box, headerStateKey{}, next)
+	ov.mu.Unlock()
 }
 
 func (m *metaHeader) Get(key string) string {
@@ -156,10 +179,16 @@ func (m *metaHeader) Get(key string) string {
 // Values 返回 key 的全部值（契约：叠加层优先；metainfo 回退时 transient
 // 桶在前、persistent 桶在后——单跳值遮蔽全链路值，两桶同值去重）。
 func (m *metaHeader) Values(key string) []string {
-	if st := m.overlay(); st != nil {
-		if vs, ok := st[key]; ok {
-			return slices.Clone(vs)
+	ov := m.overlay()
+	if ov != nil {
+		ov.mu.RLock()
+		vs, ok := ov.m[key]
+		if ok {
+			cp := slices.Clone(vs)
+			ov.mu.RUnlock()
+			return cp
 		}
+		ov.mu.RUnlock()
 	}
 	var out []string
 	if v, ok := metainfo.GetValue(*m.box, key); ok {
@@ -205,10 +234,12 @@ func (m *metaHeader) Del(key string) {
 // 桶，排序去重）。
 func (m *metaHeader) Keys() []string {
 	var keys []string
-	if st := m.overlay(); st != nil {
-		for k := range st {
+	if ov := m.overlay(); ov != nil {
+		ov.mu.RLock()
+		for k := range ov.m {
 			keys = append(keys, k)
 		}
+		ov.mu.RUnlock()
 	}
 	for k := range metainfo.GetAllValues(*m.box) {
 		keys = append(keys, k)

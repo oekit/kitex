@@ -359,6 +359,21 @@ func TestMetaHeader_OverlayIsolatedPerBox(t *testing.T) {
 	}
 }
 
+// TestMetaHeader_ValuesReturnsCopy Values 返回的切片必须是副本：调用方
+// 改写返回值不得污染叠加层内部状态（共享容器原地写后尤其要钉住，防止
+// 为了省一次克隆直接把内部切片交出去）。
+func TestMetaHeader_ValuesReturnsCopy(t *testing.T) {
+	_, h := newTestHeader()
+	h.Add("k", "v1")
+	h.Add("k", "v2")
+
+	got := h.Values("k")
+	got[0] = "mutated"
+	if again := h.Values("k"); !slices.Equal(again, []string{"v1", "v2"}) {
+		t.Errorf("mutating Values result must not affect overlay: got %v", again)
+	}
+}
+
 // 编译期契约钉子：metaHeader 必须满足 core/transport.Header。
 var _ transport.Header = (*metaHeader)(nil)
 
