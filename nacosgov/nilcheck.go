@@ -9,7 +9,7 @@ import "reflect"
 // 只挡无类型 nil，(*config_client.ConfigClient)(nil) 这类 typed-nil 会绕过
 // 守卫构造成功，首个治理订阅点（NewClientSuite + WithRetry → subscribe →
 // ListenConfig）在 nil 接收者上 panic。同族口径：registry#429
-// nacosimpl.isNilInterface、authx validator、pkg/webhook isNilInterface。
+// nacosimpl.isNilInterface、kitx validator、pkg/webhook isNilInterface。
 func isNilInterface(v any) bool {
 	if v == nil {
 		return true
