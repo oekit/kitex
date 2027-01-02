@@ -1,11 +1,11 @@
-package kitex
+package nns
 
 import (
 	"context"
 
 	"github.com/cloudwego/kitex/pkg/discovery"
 	"github.com/cloudwego/kitex/pkg/rpcinfo"
-	registrykitex "github.com/oekit/kitex/registry/kitex"
+	registrykitex "github.com/oekit/kitex/registry"
 	nnsclient "github.com/oekit/nns/client"
 	"github.com/oekit/registry/sdbridge"
 )

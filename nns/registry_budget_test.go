@@ -1,4 +1,4 @@
-package kitex
+package nns
 
 // #212 回归：nns/kitex 的 Registry 适配器 Register/Deregister 必须带单次
 // 预算——kitex 的 kregistry.Registry 接口无 ctx，框架注入的 WithTimeout

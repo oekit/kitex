@@ -7,7 +7,7 @@ thrift IDL（`api.*` 注解体系）→ OpenAPI 3.0 文档（YAML/JSON）官方�
 ## 安装与基本用法
 
 ```bash
-go install github.com/oekit/kitex/cmd/thrift2openapi@latest
+go install github.com/oekit/kitex/thrift2openapi@latest
 
 thrift2openapi -idl idl/api.thrift -o api.swagger.yaml
 thrift2openapi -idl idl/api.thrift -o api.swagger.json -json
@@ -115,6 +115,6 @@ service DemoService {
 ## 测试
 
 ```bash
-cd cmd/thrift2openapi
+cd thrift2openapi
 go test -race -count=1 ./...
 ```

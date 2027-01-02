@@ -1,4 +1,4 @@
-package kitex
+package nns
 
 import (
 	"context"

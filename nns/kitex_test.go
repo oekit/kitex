@@ -1,4 +1,4 @@
-package kitex
+package nns
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	kregistry "github.com/cloudwego/kitex/pkg/registry"
-	registrykitex "github.com/oekit/kitex/registry/kitex"
+	registrykitex "github.com/oekit/kitex/registry"
 	nnsclient "github.com/oekit/nns/client"
 	"github.com/oekit/registry"
 	registrymocks "github.com/oekit/registry/registrymocks"

@@ -3,7 +3,7 @@
 //
 // 安装：
 //
-//	go install github.com/oekit/kitex/cmd/thrift2openapi@latest
+//	go install github.com/oekit/kitex/thrift2openapi@latest
 //
 // 基本用法：
 //

@@ -1,17 +1,17 @@
-package kitex
+package registry
 
 import (
 	"testing"
 
 	kdiscovery "github.com/cloudwego/kitex/pkg/discovery"
-	"github.com/oekit/registry"
+	ereg "github.com/oekit/registry"
 )
 
 // TestInstancesToKitex_WeightFallback #92 回归:发现侧 Weight <= 0 回填
 // kdiscovery.DefaultWeight,与注册侧 InfoFrom 的 defaultWeight 兜底同口径。
 // 透传 0 会被 kitex weighted_balancer 判 "invalid weight" 视作无可用实例。
 func TestInstancesToKitex_WeightFallback(t *testing.T) {
-	instances := []registry.Instance{
+	instances := []ereg.Instance{
 		{IP: "10.0.0.1", Port: 8080, Weight: 0},  // 零值写法(WithStaticFallback 测试同形)
 		{IP: "10.0.0.2", Port: 8081, Weight: -5}, // 负权重同样兜底
 		{IP: "10.0.0.3", Port: 8082, Weight: 77}, // 显式正权重保留

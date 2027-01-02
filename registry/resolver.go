@@ -1,11 +1,11 @@
-package kitex
+package registry
 
 import (
 	"context"
 
 	"github.com/cloudwego/kitex/pkg/discovery"
 	"github.com/cloudwego/kitex/pkg/rpcinfo"
-	"github.com/oekit/registry"
+	ereg "github.com/oekit/registry"
 	"github.com/oekit/registry/sdbridge"
 )
 
@@ -14,7 +14,7 @@ const resolverName = "ekit"
 // resolverErrPrefix 是 Resolve 错误消息前缀。
 const resolverErrPrefix = "kitex resolver"
 
-// kitexResolver 将 ekit [registry.Discoverer] 适配为 Kitex [discovery.Resolver]。
+// kitexResolver 将 ekit [ereg.Discoverer] 适配为 Kitex [discovery.Resolver]。
 //
 // Kitex lbcache 默认每 5 秒调用一次 Resolve 拉取实例列表，
 // 再通过 Diff 计算增量推送给负载均衡器。不需要 ekit Subscriber（推送）。
@@ -27,16 +27,16 @@ type kitexResolver struct {
 
 var _ discovery.Resolver = (*kitexResolver)(nil)
 
-// NewResolver 将 ekit [registry.Discoverer] 适配为 Kitex [discovery.Resolver]。
+// NewResolver 将 ekit [ereg.Discoverer] 适配为 Kitex [discovery.Resolver]。
 //
 // 返回的 Resolver 可直接传给 Kitex Client 的 [client.WithResolver] 选项。
 //
 // disc 为 nil 时构造期 panic fail-fast（与同包 [NewRegistry] 同口径，单源
 // [sdbridge.EnsureNotNil]）——配置错误启动即暴露，避免拖到 Kitex lbcache
 // 刷新 goroutine 才以裸 nil deref 炸出「未知来源 panic」（#315）。
-func NewResolver(disc registry.Discoverer) discovery.Resolver {
+func NewResolver(disc ereg.Discoverer) discovery.Resolver {
 	sdbridge.EnsureNotNil(disc, "kitex: NewResolver", "discoverer")
-	fetch := func(ctx context.Context, service string) ([]registry.Instance, error) {
+	fetch := func(ctx context.Context, service string) ([]ereg.Instance, error) {
 		return disc.Discover(ctx, service)
 	}
 	return &kitexResolver{
