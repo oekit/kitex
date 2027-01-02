@@ -1,5 +1,9 @@
 # Changelog — oekit/kitex
 
+## [observability/tracing/instrumentation/kitexotel/v0.7.22] — 2027-01-02
+
+- 父模块地板随 kitex v0.18.0 同 train 升版（v0.17.0 → v0.18.0，四处路径拍平跟随根模块）；无 API 变更
+
 ## [v0.18.0] — 2027-01-02
 
 - BREAKING：`registry/kitex` → `registry`、`nns/kitex` → `nns` 路径拍平（import 路径变更、导出符号与签名零变化；消费方别名 registrykitex / nnskitex 不变，仅换 import 路径）；包名对齐 hertz 孪生（package registry / nns），SPI import 统一 `ereg` 别名（kregistry 专指 cloudwego/kitex/pkg/registry）。理由：kitex/registry/kitex 是全矩阵唯一带框架叶子的适配包，其 ~140 行逐字孪生 hertz/registry 为平铺形态（#570）
