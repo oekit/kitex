@@ -9,8 +9,8 @@ require (
 	github.com/kitex-contrib/monitor-prometheus v0.2.0
 	github.com/kitex-contrib/resolver-dns v0.1.0
 	github.com/oekit/bootstrap v0.9.7
-	github.com/oekit/concurrency v0.55.9
-	github.com/oekit/core v0.25.7
+	github.com/oekit/concurrency v0.56.0
+	github.com/oekit/core v0.26.0
 	github.com/oekit/logx v0.20.2
 	github.com/oekit/metrics v0.8.5
 	github.com/oekit/nns v0.19.3
