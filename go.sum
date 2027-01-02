@@ -261,10 +261,10 @@ github.com/mwitkow/go-conntrack v0.0.0-20190716064945-2f068394615f/go.mod h1:qRW
 github.com/nishanths/predeclared v0.0.0-20200524104333-86fad755b4d3/go.mod h1:nt3d53pc1VYcphSCIaYAJtnPYnr3Zyn8fMq2wvPGPso=
 github.com/oekit/bootstrap v0.9.7 h1:hRdaqH7+HKBSRoZ78K+AULAmB/pMnWm7Jpk4zUFnEK0=
 github.com/oekit/bootstrap v0.9.7/go.mod h1:HKJtFNxOcQWly7+iOWSDYWwMfajbaW7pltjA+nGkbi8=
-github.com/oekit/concurrency v0.55.9 h1:FgTOLMk9JAOjPk4kGUEN+2UIntZGDJvVJ0Tqpb+VTqU=
-github.com/oekit/concurrency v0.55.9/go.mod h1:4ZvGpuVPS9VBPKjpX5wIMLMHSGNUI86xEHX8XB0V6Vg=
-github.com/oekit/core v0.25.7 h1:7Q4EXOFencPn4Y+jVXy7bT946wxBGkE6A6L2QkEWYkA=
-github.com/oekit/core v0.25.7/go.mod h1:AWb0puVp1W61ZKJ7lvfPB+fceuNjBUzmDnXzvY/q8gc=
+github.com/oekit/concurrency v0.56.0 h1:d4UZwPRaiEA5/++bRi9ch/bOz0OnVZiPqrXgQbDPkkM=
+github.com/oekit/concurrency v0.56.0/go.mod h1:B6nJA29PG9g/pSX8UfVmUA07nQ8wFC38RhFHC1eGcLo=
+github.com/oekit/core v0.26.0 h1:ZysDoodL8Jdd96DoU8TVoIRmdQS9EA/ivJsHwSta3Gs=
+github.com/oekit/core v0.26.0/go.mod h1:2J4SSaAP2oBVQADGAG1TuHaZ07N8DKUZG9lKue1Q8XI=
 github.com/oekit/logx v0.20.2 h1:LT8GpGf+rfLoDjT169hxywBaj1hXZM8pJxTAK/NU1J0=
 github.com/oekit/logx v0.20.2/go.mod h1:aIxiaegg9jzyvXhGXNcjq7ljAdVC2ERUCHqGN+thui0=
 github.com/oekit/metrics v0.8.5 h1:ntFhkPQ2OTZnS5oQXaMa7UWISCv9c18EKd4rcjjzlGs=
