@@ -1,6 +1,6 @@
 // Package kitex 提供 NNS 门面到 CloudWeGo Kitex 框架的适配器。
 //
-// 与 registry/kitex（薄适配层，仅桥接 registry.Discoverer）不同，
+// 与 registry（薄适配层，仅桥接 ereg.Discoverer）不同，
 // 本包包装 nns/client.ServiceClient，继承 NNS 的全部能力：
 //
 //   - Mock 模式：本地开发不依赖 Nacos
@@ -25,4 +25,4 @@
 //	)
 //
 // 生命周期: Experimental
-package kitex
+package nns

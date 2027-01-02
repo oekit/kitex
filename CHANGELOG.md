@@ -1,5 +1,12 @@
 # Changelog — oekit/kitex
 
+## [v0.18.0] — 2027-01-02
+
+- BREAKING：`registry/kitex` → `registry`、`nns/kitex` → `nns` 路径拍平（import 路径变更、导出符号与签名零变化；消费方别名 registrykitex / nnskitex 不变，仅换 import 路径）；包名对齐 hertz 孪生（package registry / nns），SPI import 统一 `ereg` 别名（kregistry 专指 cloudwego/kitex/pkg/registry）。理由：kitex/registry/kitex 是全矩阵唯一带框架叶子的适配包，其 ~140 行逐字孪生 hertz/registry 为平铺形态（#570）
+- BREAKING：`cmd/thrift2openapi` → `thrift2openapi` 路径拍平（go install 行变更，package main 内容零变化）——cmd/ 是全 org 唯一的 cmd 目录、单子项，本仓其余根包全部单层、清单里也是唯一带 cmd/ 前缀的包条目，与 registry/kitex 同病多一层零信息（#570）
+- BREAKING：`observability/metrics/instrumentation/kitexprom` → `kitexprom` 路径拍平（import 路径变更，package kitexprom 签名零变化）——根包里唯一 4 层深路径，hertz 孪生 hertzotel / hertztracer 全单层；kitexotel 因嵌套模块路径被 module 身份钉死不参与（#570）
+- api-lifecycle / api-compat 承诺自 v0.18.0 起算（import / go install 路径 breaking，kitexmeta v0.6.0 迁移先例同口径）（#570）
+
 ## [istio/v0.7.3] — 2027-01-01
 
 - 父模块地板随 kitex v0.17.0 同 train 升版（kitexotel：v0.14.1 → v0.17.0）与上游 cloudwego/kitex v0.16.4 → v0.17.0（istio 仅此一项）；kitexotel 另随根 tidy 对齐 bytedance/gopkg v0.2.0、cloudwego/gopkg v0.3.0（#547，replace 耦合）与矩阵依赖地板（concurrency v0.55.8、logx v0.20.2、pkg v0.94.4、tracing v0.11.2）；无 API 变更

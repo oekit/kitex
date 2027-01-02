@@ -1,4 +1,4 @@
-package kitex
+package registry
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	kregistry "github.com/cloudwego/kitex/pkg/registry"
 	"github.com/oekit/core/network"
 	nnsreg "github.com/oekit/nns/registry"
-	"github.com/oekit/registry"
+	ereg "github.com/oekit/registry"
 	registrymocks "github.com/oekit/registry/registrymocks"
 )
 
@@ -245,7 +245,7 @@ func TestGetLocalIP(t *testing.T) {
 }
 
 // TestRegistry_Register_DefaultServiceName #93 回归:Kitex 填进
-// registry.Info.ServiceName 的值与 ServiceInfo.ServiceName 不同源,实测会是
+// kregistry.Info.ServiceName 的值与 ServiceInfo.ServiceName 不同源,实测会是
 // 空串;WithDefaultServiceName 兜底后 Register/Deregister 不再被
 // "registry: service name is empty" 卡死(注销对称)。
 func TestRegistry_Register_DefaultServiceName(t *testing.T) {
@@ -295,7 +295,7 @@ type blockingRegistrar struct {
 	deregCalls int
 }
 
-func (b *blockingRegistrar) Register(ctx context.Context, _ registry.Instance) error {
+func (b *blockingRegistrar) Register(ctx context.Context, _ ereg.Instance) error {
 	b.regCalls++
 	b.regCtx = ctx
 	select {
@@ -306,7 +306,7 @@ func (b *blockingRegistrar) Register(ctx context.Context, _ registry.Instance) e
 	}
 }
 
-func (b *blockingRegistrar) Deregister(ctx context.Context, _ registry.Instance) error {
+func (b *blockingRegistrar) Deregister(ctx context.Context, _ ereg.Instance) error {
 	b.deregCalls++
 	b.deregCtx = ctx
 	select {
