@@ -20,7 +20,7 @@ require (
 	github.com/oekit/logx v0.20.2
 	github.com/oekit/metrics v0.8.5
 	github.com/oekit/pkg v0.95.2
-	github.com/oekit/registry/nacos v0.4.3
+	github.com/oekit/registry/nacos v0.5.0
 	github.com/prometheus/client_golang v1.25.0
 )
 
